@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "RepoGuide",
+  "version": "0.1.0",
+  "description": "Understand any GitHub repository: explain files, ask questions with file and line proof, and find similar projects.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "RepoGuide",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://github.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*"
+      ],
+      "js": [
+        "src/shared/namespace.js",
+        "src/shared/config.js",
+        "src/shared/strings.js",
+        "src/shared/settings-service.js",
+        "src/shared/backend-client.js",
+        "src/shared/repo-context.js",
+        "src/content/utils.js",
+        "src/content/styles.js",
+        "src/content/components/icons.js",
+        "src/content/components/launcher.js",
+        "src/content/components/panel.js",
+        "src/content/main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/content/styles/*.css"
+      ],
+      "matches": [
+        "https://github.com/*"
+      ]
+    }
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ]
+}
