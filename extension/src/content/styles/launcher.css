@@ -1,0 +1,11 @@
+/* Launcher button (sits in the repo header, matching GitHub's button size) */
+.rg-launch {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 10px 0 8px;
+  border: 1px solid var(--rg-border); border-radius: var(--rg-radius-sm);
+  background: var(--rg-surface); font-size: 12px; font-weight: 600; line-height: 1;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.rg-launch:hover { background: var(--rg-accent-soft); border-color: var(--rg-accent); }
+.rg-launch:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: 2px; }
+.rg-launch svg { width: 16px; height: 16px; }
