@@ -1,0 +1,26 @@
+/* Ask tab chat: thread, empty state, composer */
+.rg-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.rg-thread { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px; }
+
+.rg-chat-empty { margin: auto; text-align: center; padding: 12px 8px; }
+.rg-chat-empty h2 { margin: 0 0 6px; font-size: 16px; letter-spacing: -.01em; }
+.rg-chat-empty p { margin: 0 auto; max-width: 300px; color: var(--rg-muted); font-size: 12.5px; }
+.rg-suggs { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.rg-sugg { text-align: left; border: 1px solid var(--rg-border); background: var(--rg-surface); border-radius: var(--rg-radius-sm); padding: 8px 12px; font-size: 12.5px; font-weight: 500; transition: background .15s, border-color .15s; }
+.rg-sugg:hover { background: var(--rg-accent-soft); border-color: var(--rg-accent); }
+.rg-sugg:focus-visible { outline: 2px solid var(--rg-accent); }
+
+.rg-msg { max-width: 88%; padding: 9px 12px; border-radius: 14px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.rg-msg-user { align-self: flex-end; background: var(--rg-accent); color: var(--rg-on-accent); border-bottom-right-radius: 4px; }
+.rg-msg-assistant { align-self: flex-start; background: var(--rg-surface); border: 1px solid var(--rg-border); border-bottom-left-radius: 4px; }
+
+.rg-composer { flex: none; display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rg-border); }
+.rg-input { flex: 1; resize: none; max-height: 96px; border: 1px solid var(--rg-border); border-radius: var(--rg-radius-sm); background: var(--rg-bg); color: var(--rg-text); padding: 8px 10px; font: inherit; font-size: 13px; line-height: 1.4; }
+.rg-input:focus { outline: 2px solid var(--rg-accent); outline-offset: -1px; border-color: transparent; }
+.rg-input::placeholder { color: var(--rg-muted); }
+.rg-send { width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; background: var(--rg-accent); color: var(--rg-on-accent); display: grid; place-items: center; transition: opacity .15s, background .15s; }
+.rg-send:hover:not(:disabled) { background: var(--rg-accent-strong); }
+.rg-send:disabled { opacity: .4; cursor: default; }
+.rg-send:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: 2px; }
+.rg-send svg { width: 15px; height: 15px; }
