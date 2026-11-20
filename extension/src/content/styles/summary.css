@@ -1,0 +1,22 @@
+/* Repository summary card */
+.rg-summary { flex: none; border: 1px solid var(--rg-border); border-radius: var(--rg-radius); background: var(--rg-surface); padding: 12px 14px; margin-bottom: 12px; }
+.rg-sum-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rg-sum-label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--rg-muted); font-weight: 600; }
+.rg-sum-updated { font-size: 11px; color: var(--rg-muted); white-space: nowrap; }
+.rg-sum-desc { margin: 8px 0 0; font-size: 13px; }
+
+.rg-sum-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--rg-muted); }
+.rg-stat { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; }
+.rg-stat svg { width: 13px; height: 13px; }
+.rg-lang-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rg-muted); }
+.rg-license { border: 1px solid var(--rg-border); border-radius: 999px; padding: 0 8px; font-size: 11px; }
+
+.rg-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rg-topic { font-size: 11px; padding: 2px 9px; border-radius: 999px; background: var(--rg-accent-soft); color: var(--rg-accent-strong); font-weight: 600; }
+
+.rg-readme { margin-top: 10px; border-top: 1px solid var(--rg-border); padding-top: 10px; }
+.rg-readme-label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--rg-muted); font-weight: 600; }
+.rg-readme p { margin: 6px 0 0; font-size: 12px; color: var(--rg-muted); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Loading skeleton */
+.rg-sk { height: 10px; border-radius: 5px; background: var(--rg-surface-2); margin-top: 10px; animation: rg-pulse 1.2s ease-in-out infinite; }
