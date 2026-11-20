@@ -1,37 +1,66 @@
-// Content script entry point: decides when the launcher exists and wires it to the panel.
+// Content script entry point: decides when the launcher exists and wires it to the panel,
+// the repository summary and the chat.
 (() => {
   if (globalThis.__repoguideLoaded) return;
   globalThis.__repoguideLoaded = true;
-  const { config, repoContext } = RepoGuide;
+  const { config, repoContext, strings } = RepoGuide;
 
   let launcher;
   let panel;
   let isOpen = false;
+  const summaryCache = new Map(); // repo full name -> summary data, for this page session
 
   const ensureLauncher = () => (launcher ||= new RepoGuide.Launcher({ onToggle: () => setOpen(!isOpen) }));
   const ensurePanel = () => {
     if (!panel) {
-      panel = new RepoGuide.Panel({ onClose: () => setOpen(false), onRetry: refreshStatus });
+      panel = new RepoGuide.Panel({ onClose: () => setOpen(false), onAsk: answerPlaceholder });
       panel.mount();
     }
     return panel;
   };
 
-  function refreshStatus() {
-    const p = ensurePanel();
-    p.setConnecting();
+  function refreshBackend() {
     chrome.runtime.sendMessage({ type: config.messages.health }, (res) => {
-      p.setStatus(res || { ok: false, error: chrome.runtime.lastError?.message || "no response" });
+      ensurePanel().setBackendStatus(res || { ok: false });
     });
+  }
+
+  function loadSummary(repo) {
+    const p = ensurePanel();
+    const cached = summaryCache.get(repo.full);
+    if (cached) {
+      p.summary.setData(cached);
+      return;
+    }
+    p.summary.setLoading();
+    chrome.runtime.sendMessage({ type: config.messages.repoSummary, repo }, (res) => {
+      if (res?.ok) {
+        summaryCache.set(repo.full, res.data);
+        p.summary.setData(res.data);
+      } else {
+        p.summary.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => loadSummary(repo));
+      }
+    });
+  }
+
+  // Real answers arrive once the backend indexes the repo (later days). For now the chat
+  // acknowledges the question with an honest placeholder.
+  function answerPlaceholder() {
+    const p = ensurePanel();
+    setTimeout(() => p.chat.addMessage("assistant", strings.chat.pendingReply), config.chat.replyDelayMs);
   }
 
   function setOpen(open) {
     isOpen = open;
+    const repo = repoContext.current();
     const p = ensurePanel();
-    p.setRepo(repoContext.current());
+    p.setRepo(repo);
     p.setOpen(open);
     launcher?.setExpanded(open);
-    if (open) refreshStatus();
+    if (open && repo) {
+      refreshBackend();
+      loadSummary(repo);
+    }
   }
 
   function sync() {

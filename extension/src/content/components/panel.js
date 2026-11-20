@@ -1,13 +1,16 @@
-// The side panel. It only renders state it is given; fetching and wiring live in main.js.
+// The side panel: header, tabs, the summary card and the Ask chat.
+// It only renders state it is given; fetching and wiring live in main.js.
 RepoGuide.Panel = class Panel {
-  constructor({ onClose, onRetry }) {
+  constructor({ onClose, onAsk }) {
     const { config, strings, icons, dom } = RepoGuide;
     const soon = (label, enabled) =>
       `<button class="rg-tab" role="tab" aria-selected="false" ${enabled ? "" : "disabled"}>${label}${
         enabled ? "" : `<span class="rg-soon">${strings.panel.soonBadge}</span>`
       }</button>`;
 
-    this.onRetry = onRetry;
+    this.summary = new RepoGuide.Summary();
+    this.chat = new RepoGuide.Chat({ onSend: onAsk });
+
     this.host = dom.el("div", { attrs: { id: config.ui.hostId } });
     this.shadow = this.host.attachShadow({ mode: "open" });
     this.shadow.innerHTML = `
@@ -22,23 +25,13 @@ RepoGuide.Panel = class Panel {
             <button class="rg-tab" role="tab" aria-selected="true">${strings.tabs.ask}</button>
             ${soon(strings.tabs.map, config.features.purposeMap)}${soon(strings.tabs.similar, config.features.similarRepos)}
           </nav>
-          <div class="rg-body">
-            <div class="rg-empty">
-              <div class="rg-empty-art">${icons.chat}</div>
-              <h2>${strings.empty.title}</h2><p>${strings.empty.body}</p>
-            </div>
-            <section class="rg-card" aria-live="polite">
-              <div class="rg-card-row"><span class="rg-card-label">${strings.panel.repositoryLabel}</span>
-                <span class="rg-chip" data-ref="chip" data-state="loading">${strings.status.connecting}</span></div>
-              <div class="rg-repo" data-ref="repo"></div>
-              <div data-ref="detail"></div>
-            </section>
-          </div>
-          <footer class="rg-foot"><span>${strings.panel.versionPrefix}${chrome.runtime.getManifest().version}</span><span data-ref="backend"></span></footer>
+          <div class="rg-body" data-ref="body"></div>
+          <footer class="rg-foot"><span>${strings.panel.versionPrefix}${chrome.runtime.getManifest().version}</span><span class="rg-be" data-ref="backend" data-state="loading">${strings.status.connecting}</span></footer>
         </aside>
       </div></div>`;
     RepoGuide.styles.applyTo(this.shadow);
     this.refs = Object.fromEntries([...this.shadow.querySelectorAll("[data-ref]")].map((n) => [n.dataset.ref, n]));
+    this.refs.body.append(this.summary.element, this.chat.element);
     this.panel = this.shadow.querySelector(".rg-panel");
     this.refs.close.addEventListener("click", onClose);
   }
@@ -49,7 +42,6 @@ RepoGuide.Panel = class Panel {
 
   setRepo(repo) {
     this.refs.sub.textContent = repo ? repo.full : "";
-    this.refs.repo.textContent = repo ? repo.full : "";
   }
 
   setOpen(open) {
@@ -57,29 +49,15 @@ RepoGuide.Panel = class Panel {
     requestAnimationFrame(() => (this.panel.dataset.open = String(open)));
   }
 
-  setConnecting() {
-    this.refs.chip.dataset.state = "loading";
-    this.refs.chip.textContent = RepoGuide.strings.status.connecting;
-    this.refs.detail.innerHTML = "";
-  }
-
-  setStatus(res) {
+  setBackendStatus(res) {
     const { status } = RepoGuide.strings;
-    this.refs.backend.textContent = (res.backendUrl || "").replace(/^https?:\/\//, "");
+    const el = this.refs.backend;
     if (res.ok) {
-      this.refs.chip.dataset.state = "ok";
-      this.refs.chip.textContent = status.online(res.ms);
-      this.refs.detail.replaceChildren(RepoGuide.dom.el("div", { className: "rg-note", text: status.ready }));
-      return;
+      el.dataset.state = "ok";
+      el.textContent = status.backendOnline(res.ms);
+    } else {
+      el.dataset.state = "error";
+      el.textContent = status.backendOffline;
     }
-    this.refs.chip.dataset.state = "error";
-    this.refs.chip.textContent = status.offline;
-    const retry = RepoGuide.dom.el("button", { className: "rg-btn", text: status.retry });
-    retry.addEventListener("click", this.onRetry);
-    this.refs.detail.replaceChildren(
-      RepoGuide.dom.el("div", { className: "rg-error-box", text: status.unreachable(res.error) }),
-      RepoGuide.dom.el("div", { className: "rg-note", text: status.startHint }),
-      retry
-    );
   }
 };

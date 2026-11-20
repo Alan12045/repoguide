@@ -11,6 +11,7 @@ RepoGuide.config = Object.freeze({
   }),
   messages: Object.freeze({
     health: "repoguide:health",
+    repoSummary: "repoguide:repo-summary",
   }),
   github: Object.freeze({
     // Paths whose first segment is a GitHub feature, not a repository owner.
@@ -25,6 +26,23 @@ RepoGuide.config = Object.freeze({
       "[data-testid='repository-actions']",
       "#repository-details-container ul",
     ]),
+    // Read-only GitHub REST API access for repository metadata.
+    api: Object.freeze({
+      baseUrl: "https://api.github.com",
+      repoPath: "/repos/{owner}/{name}",
+      readmePath: "/repos/{owner}/{name}/readme",
+      readmeAccept: "application/vnd.github.raw+json",
+      timeoutMs: 8000,
+      readmeMaxChars: 900,
+      topicsMax: 6,
+    }),
+    // Dot colors for common languages; unlisted languages get the neutral fallback in CSS.
+    languageColors: Object.freeze({
+      Python: "#3572A5", JavaScript: "#f1e05a", TypeScript: "#3178c6", Go: "#00ADD8",
+      Rust: "#dea584", Java: "#b07219", "C++": "#f34b7d", C: "#555555", Ruby: "#701516",
+      PHP: "#4F5D95", "C#": "#178600", Swift: "#F05138", Kotlin: "#A97BFF", HTML: "#e34c26",
+      CSS: "#563d7c", Shell: "#89e051", Dart: "#00B4AB", Scala: "#c22d40",
+    }),
   }),
   ui: Object.freeze({
     hostId: "repoguide-root",
@@ -35,13 +53,24 @@ RepoGuide.config = Object.freeze({
       "src/content/styles/tokens.css",
       "src/content/styles/launcher.css",
       "src/content/styles/panel.css",
+      "src/content/styles/summary.css",
+      "src/content/styles/chat.css",
+    ]),
+  }),
+  chat: Object.freeze({
+    maxLength: 500,
+    replyDelayMs: 600, // pause before the placeholder reply, so the exchange reads as a reply
+    suggestions: Object.freeze([
+      "What does this project do?",
+      "How do I install and run it?",
+      "Where is the main entry point?",
     ]),
   }),
   features: Object.freeze({
     // Switches for features that arrive in later days. Off means the UI shows a "soon" tab.
-    chat: false,
+    chat: true,
     purposeMap: false,
     similarRepos: false,
-    repoSummary: false,
+    repoSummary: true,
   }),
 });

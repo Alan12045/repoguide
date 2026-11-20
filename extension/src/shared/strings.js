@@ -5,23 +5,33 @@ RepoGuide.strings = Object.freeze({
   panel: {
     ariaLabel: "RepoGuide",
     close: "Close RepoGuide",
-    repositoryLabel: "Repository",
     soonBadge: "soon",
     versionPrefix: "RepoGuide v",
   },
   tabs: { ask: "Ask", map: "Map", similar: "Similar" },
-  empty: {
-    title: "Ask this repository anything",
-    body: "Soon you will get plain-language answers with the exact file and lines as proof. This is the project foundation: the extension and backend are wired together.",
+  summary: {
+    label: "Repository summary",
+    loading: "Reading repository details…",
+    errorTitle: "Could not load repository details",
+    errorBody: (reason) => `GitHub returned: ${reason}.`,
+    retry: "Retry",
+    readmeLabel: "From the README",
+    noDescription: "No description provided.",
+    updated: (when) => `Updated ${when}`,
+    issues: (n) => `${n} open issues`,
+  },
+  chat: {
+    emptyTitle: "Ask this repository anything",
+    emptyBody: "Answers with the exact file and lines as proof switch on once the backend indexes this repo over the next few days. Try a question below.",
+    inputPlaceholder: "Ask about this repository…",
+    send: "Send question",
+    pendingReply:
+      "This is where the answer with file-and-line citations will appear. The answer engine is wired up over the next few days; the chat itself is live now.",
   },
   status: {
     connecting: "Connecting",
-    online: (ms) => `Backend online · ${ms} ms`,
-    offline: "Backend offline",
-    ready: "Ready for the next steps: indexing this repo and answering questions.",
-    unreachable: (reason) => `Could not reach the RepoGuide backend (${reason}).`,
-    startHint: "Start it from the backend folder (see the README), or fix the URL in the toolbar popup.",
-    retry: "Try again",
+    backendOnline: (ms) => `backend · online ${ms} ms`,
+    backendOffline: "backend · offline",
   },
   popup: {
     tagline: "Understand any GitHub repo",
