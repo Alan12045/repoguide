@@ -2,6 +2,13 @@
 
 Understand any GitHub repository without reading all of it. RepoGuide is a Chrome extension with a Python backend: it explains files and folders, answers questions with file-and-line proof, and finds similar projects.
 
+## What works today
+
+- RepoGuide button in the GitHub repo header opens a side panel.
+- The panel shows a repository summary (description, language, stars, forks, open issues, license, topics and a README excerpt) from the GitHub API.
+- The Ask tab is a working chat interface; answers with file-and-line citations arrive once the backend indexing lands.
+- Toolbar popup shows backend health and lets you change the backend URL.
+
 ## Layout
 
 - `extension/` Manifest V3 Chrome extension (content script, side panel, popup)
