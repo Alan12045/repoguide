@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_description: str = (
         "Backend for the RepoGuide browser extension: indexes GitHub repos and answers questions about them."
     )
-    version: str = "0.1.0"
+    version: str = "0.2.0"
     environment: str = "development"
 
     # Server
@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     cors_allowed_origin_regex: str = r"chrome-extension://.*"
     cors_allowed_methods: list[str] = ["GET", "POST"]
     cors_allowed_headers: list[str] = ["*"]
+
+    # Repository store and cloning. {repo} in the URL template expands to "owner/name".
+    repo_store_dir: str = "data/repos"
+    clone_url_template: str = "https://github.com/{repo}.git"
+    clone_depth: int = 1
+    clone_timeout_s: int = 300
+    github_token: str | None = None  # optional; passed as a git extraheader, never in URLs or logs
 
     # Limits used by later features
     max_repo_files: int = 500
