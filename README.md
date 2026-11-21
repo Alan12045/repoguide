@@ -8,11 +8,12 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 - The panel shows a repository summary (description, language, stars, forks, open issues, license, topics and a README excerpt) from the GitHub API.
 - The Ask tab is a working chat interface; answers with file-and-line citations arrive once the backend indexing lands.
 - Toolbar popup shows backend health and lets you change the backend URL.
+- Backend can shallow-clone any public GitHub repo into its local store and list what it holds: `POST /repos`, `GET /repos`, `GET /repos/{owner}/{name}` (see /docs).
 
 ## Layout
 
 - `extension/` Manifest V3 Chrome extension (content script, side panel, popup)
-- `backend/` FastAPI service (indexing, retrieval and answers arrive in later commits)
+- `backend/` FastAPI service (clones and stores repos; indexing, retrieval and answers arrive in later commits)
 - `docs/` architecture notes, see `docs/ARCHITECTURE.md`
 
 ## Run it locally

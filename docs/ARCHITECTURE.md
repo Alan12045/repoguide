@@ -15,10 +15,10 @@ extension/                 Chrome extension (Manifest V3, classic scripts, globa
 backend/                   FastAPI service
   app/core/config.py       env-driven Settings (REPOGUIDE_* variables, see .env.example)
   app/api/                 router, routes, dependencies
-  app/schemas/             response models
-  app/services/            business logic
+  app/schemas/             request/response models
+  app/services/            business logic (health, repo store: shallow git clones + JSON registry)
   app/main.py              create_app() factory
-  tests/
+  tests/                   cloning is tested against local file:// remotes, never the network
 docs/
 ```
 
@@ -29,5 +29,8 @@ docs/
 - Network calls happen in the service worker (`github-client`, `backend-client` over `http.js`);
   content scripts ask for data over `chrome.runtime` messages.
 - Routes stay thin. Logic lives in services.
+- Clone failures map to HTTP by exception class (`CloneError.status_code`), not by string checks in routes.
+- The optional GitHub token travels as a git extraheader and is stripped from error text; it never
+  appears in URLs, the registry or logs.
 - Content scripts are classic scripts (MV3 content scripts cannot be ES modules), loaded in dependency order
   from the manifest.
