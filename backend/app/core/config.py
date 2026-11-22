@@ -34,6 +34,36 @@ class Settings(BaseSettings):
     clone_timeout_s: int = 300
     github_token: str | None = None  # optional; passed as a git extraheader, never in URLs or logs
 
+    # Parsing and indexing (tree-sitter + Chroma). Extension -> tree-sitter language name.
+    chroma_dir: str = "data/chroma"
+    index_extensions: dict[str, str] = {
+        ".py": "python", ".js": "javascript", ".jsx": "javascript", ".ts": "typescript", ".tsx": "tsx",
+        ".go": "go", ".rs": "rust", ".java": "java", ".rb": "ruby", ".c": "c", ".h": "c",
+        ".cpp": "cpp", ".hpp": "cpp", ".cs": "c_sharp", ".php": "php",
+    }
+    # Symbol node types per tree-sitter language: these become searchable chunks.
+    symbol_node_types: dict[str, list[str]] = {
+        "python": ["function_definition", "class_definition"],
+        "javascript": ["function_declaration", "class_declaration", "method_definition", "generator_function_declaration"],
+        "typescript": ["function_declaration", "class_declaration", "method_definition", "generator_function_declaration"],
+        "tsx": ["function_declaration", "class_declaration", "method_definition", "generator_function_declaration"],
+        "go": ["function_declaration", "method_declaration", "type_declaration"],
+        "rust": ["function_item", "struct_item", "impl_item"],
+        "java": ["method_declaration", "class_declaration", "interface_declaration", "constructor_declaration"],
+        "ruby": ["method", "singleton_method", "class"],
+        "c": ["function_definition"],
+        "cpp": ["function_definition", "class_specifier"],
+        "c_sharp": ["method_declaration", "class_declaration", "constructor_declaration"],
+        "php": ["function_definition", "method_declaration", "class_declaration"],
+    }
+    # Plain-text files are chunked by line windows instead of symbols.
+    index_text_extensions: list[str] = [".md", ".rst", ".txt", ".toml", ".yaml", ".yml", ".cfg", ".ini"]
+    index_skip_dirs: list[str] = [".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".tox", ".mypy_cache"]
+    index_max_file_bytes: int = 200_000
+    chunk_fallback_lines: int = 80
+    max_chunk_chars: int = 4000
+    search_default_k: int = 5
+
     # Limits used by later features
     max_repo_files: int = 500
 
