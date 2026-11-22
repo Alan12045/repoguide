@@ -9,6 +9,7 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 - The Ask tab is a working chat interface; answers with file-and-line citations arrive once the backend indexing lands.
 - Toolbar popup shows backend health and lets you change the backend URL.
 - Backend can shallow-clone any public GitHub repo into its local store and list what it holds: `POST /repos`, `GET /repos`, `GET /repos/{owner}/{name}` (see /docs).
+- Backend indexes cloned repos: tree-sitter splits code into functions/classes with exact line ranges, chunks are embedded locally (MiniLM, no API key) into Chroma. `POST /repos/{owner}/{name}/index`, then `POST .../search` for semantic search over chunks. Answers with citations use this next.
 
 ## Layout
 
