@@ -83,6 +83,10 @@ class RepoService:
     def get(self, owner: str, name: str) -> RepoInfo | None:
         return (entry := self._read_registry().get(f"{owner}/{name}")) and RepoInfo(**entry)
 
+    def clone_root(self, full_name: str) -> Path:
+        """Where a cloned repo lives on disk (whether or not it has been cloned)."""
+        return self._store / full_name
+
     async def _git(self, args: list[str], timeout_s: float) -> str:
         # An optional token travels as a git extraheader, never inside the URL or a log line.
         token = self._settings.github_token
