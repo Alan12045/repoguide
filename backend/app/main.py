@@ -3,10 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
+from app.services.answer_service import AnswerService
 from app.services.health_service import HealthService
 from app.services.index_service import IndexService
+from app.services.llm_service import LLMService
 from app.services.parser_service import ParserService
 from app.services.repo_service import RepoService
+from app.services.summary_service import SummaryService
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -30,6 +33,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.repo_service = RepoService(settings)
     app.state.parser_service = ParserService(settings)
     app.state.index_service = IndexService(settings, app.state.parser_service)
+    app.state.llm_service = LLMService(settings)
+    app.state.answer_service = AnswerService(settings, app.state.index_service, app.state.llm_service)
+    app.state.summary_service = SummaryService(
+        settings, app.state.repo_service, app.state.index_service, app.state.llm_service
+    )
     app.include_router(api_router, prefix=settings.api_prefix)
     return app
 
