@@ -9,12 +9,14 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 - The Ask tab is a working chat interface; answers with file-and-line citations arrive once the backend indexing lands.
 - Toolbar popup shows backend health and lets you change the backend URL.
 - Backend can shallow-clone any public GitHub repo into its local store and list what it holds: `POST /repos`, `GET /repos`, `GET /repos/{owner}/{name}` (see /docs).
-- Backend indexes cloned repos: tree-sitter splits code into functions/classes with exact line ranges, chunks are embedded locally (MiniLM, no API key) into Chroma. `POST /repos/{owner}/{name}/index`, then `POST .../search` for semantic search over chunks. Answers with citations use this next.
+- Backend indexes cloned repos: tree-sitter splits code into functions/classes with exact line ranges, chunks are embedded locally (MiniLM, no API key) into Chroma. `POST /repos/{owner}/{name}/index`, then `POST .../search` for semantic search over chunks.
+- Backend answers questions with numbered citations into the indexed chunks: `POST /repos/{owner}/{name}/ask`. It can also write a repo summary grounded in the README, manifest, top-level layout and sampled symbols: `POST /repos/{owner}/{name}/summary` (cached, `GET` reads the cache).
+- The LLM provider is configurable: Gemini (API key), Ollama (local, no key), or none (endpoints answer 503 until configured). See `.env.example`.
 
 ## Layout
 
 - `extension/` Manifest V3 Chrome extension (content script, side panel, popup)
-- `backend/` FastAPI service (clones and stores repos; indexing, retrieval and answers arrive in later commits)
+- `backend/` FastAPI service (clones, stores, indexes and answers questions about repos)
 - `docs/` architecture notes, see `docs/ARCHITECTURE.md`
 
 ## Run it locally

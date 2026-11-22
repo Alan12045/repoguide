@@ -17,7 +17,9 @@ backend/                   FastAPI service
   app/api/                 router, routes, dependencies
   app/schemas/             request/response models
   app/services/            business logic (health, repo store: shallow git clones + JSON registry,
-                           parser: tree-sitter symbol chunks, index: Chroma embeddings + search)
+                           parser: tree-sitter symbol chunks, index: Chroma embeddings + search,
+                           llm: provider-agnostic Gemini/Ollama client, prompts,
+                           answers: retrieved chunks -> cited answer, summaries: README/layout -> LLM write-up)
   app/main.py              create_app() factory
   tests/                   cloning is tested against local file:// remotes, never the network
 docs/
@@ -35,6 +37,10 @@ docs/
   appears in URLs, the registry or logs.
 - Embeddings run locally (Chroma default MiniLM); the embedding function is injectable so tests
   never download a model. Parsing failures degrade to whole-file chunks, never crash indexing.
+- The LLM sits behind one interface (`generate(prompt)`) with Gemini and Ollama providers; tests
+  inject a fake. LLM failures map to HTTP by exception class (502 upstream, 503 unconfigured).
+- Answers ground on retrieved chunks and cite with [n] markers; summaries ground on README, manifest,
+  top-level layout and sampled symbols, and are cached as JSON next to the Chroma data.
 - tree-sitter is pinned to 0.21.x because tree-sitter-languages 1.10 is incompatible with newer cores.
 - Content scripts are classic scripts (MV3 content scripts cannot be ES modules), loaded in dependency order
   from the manifest.
