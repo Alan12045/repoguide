@@ -64,6 +64,27 @@ class Settings(BaseSettings):
     max_chunk_chars: int = 4000
     search_default_k: int = 5
 
+    # LLM provider. "gemini" uses the key below; "ollama" is the no-key local fallback;
+    # "none" makes answer/summary endpoints report 503 until a provider is configured.
+    llm_provider: str = "none"
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.1-flash-lite"
+    gemini_api_base: str = "https://generativelanguage.googleapis.com/v1beta"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.1:8b"
+    llm_timeout_s: int = 90
+    llm_max_answer_tokens: int = 1024
+    llm_max_summary_tokens: int = 2048
+    answer_chunk_k: int = 8
+    summary_readme_chars: int = 6000
+    summary_manifest_chars: int = 2000
+    summary_symbol_limit: int = 25
+    summary_manifest_files: list[str] = [
+        "pyproject.toml", "package.json", "Cargo.toml", "go.mod",
+        "pom.xml", "build.gradle", "composer.json", "Gemfile",
+    ]
+    summary_readme_files: list[str] = ["README.md", "README.rst", "README.txt", "README", "readme.md"]
+
     # Limits used by later features
     max_repo_files: int = 500
 
