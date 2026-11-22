@@ -91,6 +91,20 @@ class IndexService:
             )
         return hits
 
+    def sample_symbols(self, full_name: str, limit: int) -> list[str]:
+        """A deduped sample of 'symbol (path)' entries, for grounding the repo summary."""
+        collection = self._client.get_collection(self._collection_name(full_name), embedding_function=self._ef)
+        metadatas = collection.get(limit=200, include=["metadatas"])["metadatas"]
+        seen: list[str] = []
+        for meta in metadatas:
+            if meta["symbol"]:
+                entry = f"{meta['symbol']} ({meta['path']})"
+                if entry not in seen:
+                    seen.append(entry)
+            if len(seen) >= limit:
+                break
+        return seen
+
     def _read_statuses(self) -> dict:
         if not self._status_path.exists():
             return {}
