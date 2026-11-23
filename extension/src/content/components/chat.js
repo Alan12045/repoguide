@@ -1,9 +1,11 @@
 // The Ask tab chat: message thread, empty state with suggested questions, and the composer.
-// It renders messages and reports sends through onSend; answering logic lives outside.
+// It renders messages (answers carry markdown and citation links) and reports sends through
+// onSend; the answering flow lives in main.js and the service worker.
 RepoGuide.Chat = class Chat {
   constructor({ onSend }) {
     const { strings, dom, icons, config } = RepoGuide;
     this.onSend = onSend;
+    this.repo = null; // { full, branch } - set once the repo context and branch are known
 
     this.thread = dom.el("div", { className: "rg-thread", attrs: { "aria-live": "polite" } });
 
@@ -30,7 +32,7 @@ RepoGuide.Chat = class Chat {
       this.send(this.input.value);
     });
     this.input.addEventListener("input", () => {
-      this.sendButton.toggleAttribute("disabled", !this.input.value.trim());
+      this.sendButton.toggleAttribute("disabled", this.busy || !this.input.value.trim());
       this.input.style.height = "auto";
       this.input.style.height = `${this.input.scrollHeight}px`;
     });
@@ -44,12 +46,21 @@ RepoGuide.Chat = class Chat {
     this.element = dom.el("section", { className: "rg-chat", children: [this.thread, form] });
   }
 
+  setRepoContext(repo) {
+    this.repo = repo;
+  }
+
+  setBusy(busy) {
+    this.busy = busy;
+    this.input.toggleAttribute("disabled", busy);
+    this.sendButton.toggleAttribute("disabled", busy || !this.input.value.trim());
+  }
+
   send(text) {
     const question = String(text || "").trim();
-    if (!question) return;
+    if (!question || this.busy) return;
     this.input.value = "";
     this.input.style.height = "auto";
-    this.sendButton.toggleAttribute("disabled", true);
     this.addMessage("user", question);
     this.onSend(question);
   }
@@ -60,5 +71,91 @@ RepoGuide.Chat = class Chat {
     this.thread.appendChild(bubble);
     this.thread.scrollTop = this.thread.scrollHeight;
     return bubble;
+  }
+
+  // A thinking bubble whose status line follows the backend's stages ("Cloning…", "Thinking…").
+  showThinking(stage) {
+    this.empty.remove();
+    this.thinking = RepoGuide.dom.el("div", { className: "rg-msg rg-msg-assistant rg-thinking", children: [
+      RepoGuide.dom.el("span", { className: "rg-dots", html: "<i></i><i></i><i></i>" }),
+      RepoGuide.dom.el("span", { className: "rg-stage", text: stage }),
+    ] });
+    this.thread.appendChild(this.thinking);
+    this.thread.scrollTop = this.thread.scrollHeight;
+  }
+
+  updateStatus(stage) {
+    const el = this.thinking?.querySelector(".rg-stage");
+    if (el) el.textContent = stage;
+  }
+
+  clearThinking() {
+    this.thinking?.remove();
+    this.thinking = null;
+  }
+
+  // The answer: markdown rendered, [n] markers turned into links, sources listed below.
+  addAnswer({ answer, citations }) {
+    this.clearThinking();
+    this.empty.remove();
+    const { dom, strings, markdown, config } = RepoGuide;
+    const byIndex = new Map(citations.map((c) => [c.index, c]));
+    const citeUrl = (c) =>
+      `${config.github.webUrl}/${this.repo.full}/blob/${this.repo.branch}/${c.path}#L${c.start_line}` +
+      (c.end_line > c.start_line ? `-L${c.end_line}` : "");
+
+    let html = markdown.render(answer);
+    html = html.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (match, group) =>
+      group
+        .split(/\s*,\s*/)
+        .map((n) => {
+          const c = byIndex.get(Number(n));
+          return c ? `<a class="rg-cite" href="${citeUrl(c)}" target="_blank" rel="noopener noreferrer">[${n}]</a>` : `[${n}]`;
+        })
+        .join("")
+    );
+
+    const children = [dom.el("div", { className: "rg-answer", html })];
+    if (citations.length) {
+      children.push(
+        dom.el("div", { className: "rg-sources", children: [
+          dom.el("div", { className: "rg-sources-label", text: strings.chat.sources }),
+          ...citations.slice(0, 6).map((c) =>
+            dom.el("a", {
+              className: "rg-source",
+              attrs: { href: citeUrl(c), target: "_blank", rel: "noopener noreferrer" },
+              children: [
+                dom.el("span", { className: "rg-source-n", text: String(c.index) }),
+                dom.el("span", {
+                  className: "rg-source-path",
+                  text: `${c.path}:${c.start_line}${c.end_line > c.start_line ? `-${c.end_line}` : ""}`,
+                }),
+              ],
+            })
+          ),
+        ] })
+      );
+    }
+
+    const bubble = dom.el("div", { className: "rg-msg rg-msg-assistant", children });
+    this.thread.appendChild(bubble);
+    this.thread.scrollTop = this.thread.scrollHeight;
+  }
+
+  addError(text, onRetry) {
+    this.clearThinking();
+    this.empty.remove();
+    const { strings, dom } = RepoGuide;
+    const children = [
+      dom.el("div", { className: "rg-error-box", text: `${strings.chat.errorTitle}. ${text}` }),
+    ];
+    if (onRetry) {
+      const retry = dom.el("button", { className: "rg-btn", text: strings.chat.retry });
+      retry.addEventListener("click", onRetry);
+      children.push(retry);
+    }
+    const bubble = dom.el("div", { className: "rg-msg rg-msg-assistant", children });
+    this.thread.appendChild(bubble);
+    this.thread.scrollTop = this.thread.scrollHeight;
   }
 };

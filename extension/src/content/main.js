@@ -1,5 +1,6 @@
 // Content script entry point: decides when the launcher exists and wires it to the panel,
-// the repository summary and the chat.
+// the repository summary (GitHub metadata + AI summary) and the Ask chat (real answers
+// with citations, orchestrated through the service worker).
 (() => {
   if (globalThis.__repoguideLoaded) return;
   globalThis.__repoguideLoaded = true;
@@ -8,12 +9,12 @@
   let launcher;
   let panel;
   let isOpen = false;
-  const summaryCache = new Map(); // repo full name -> summary data, for this page session
+  const summaryCache = new Map(); // repo full name -> GitHub metadata, for this page session
 
   const ensureLauncher = () => (launcher ||= new RepoGuide.Launcher({ onToggle: () => setOpen(!isOpen) }));
   const ensurePanel = () => {
     if (!panel) {
-      panel = new RepoGuide.Panel({ onClose: () => setOpen(false), onAsk: answerPlaceholder });
+      panel = new RepoGuide.Panel({ onClose: () => setOpen(false), onAsk: askQuestion });
       panel.mount();
     }
     return panel;
@@ -30,6 +31,7 @@
     const cached = summaryCache.get(repo.full);
     if (cached) {
       p.summary.setData(cached);
+      loadAiSummary(repo);
       return;
     }
     p.summary.setLoading();
@@ -37,18 +39,68 @@
       if (res?.ok) {
         summaryCache.set(repo.full, res.data);
         p.summary.setData(res.data);
+        p.chat.setRepoContext({ full: repo.full, branch: res.data.defaultBranch || "main" });
+        loadAiSummary(repo);
       } else {
         p.summary.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => loadSummary(repo));
       }
     });
   }
 
-  // Real answers arrive once the backend indexes the repo (later days). For now the chat
-  // acknowledges the question with an honest placeholder.
-  function answerPlaceholder() {
+  // The AI summary: show the cached one if the backend has it, otherwise offer to write it.
+  function loadAiSummary(repo) {
     const p = ensurePanel();
-    setTimeout(() => p.chat.addMessage("assistant", strings.chat.pendingReply), config.chat.replyDelayMs);
+    p.summary.setAiChecking();
+    chrome.runtime.sendMessage({ type: config.messages.summaryGet, repo: repo.full }, (res) => {
+      if (res?.ok) {
+        p.summary.setAiData(res.data);
+      } else if (res?.status === 404) {
+        p.summary.setAiGenerate(() => generateAiSummary(repo));
+      } else {
+        p.summary.setAiError(res?.error || chrome.runtime.lastError?.message || "no response", () => loadAiSummary(repo));
+      }
+    });
   }
+
+  function generateAiSummary(repo) {
+    const p = ensurePanel();
+    p.summary.setAiWorking(strings.stages.summaryPrep);
+    chrome.runtime.sendMessage({ type: config.messages.summaryGenerate, repo: repo.full }, (res) => {
+      if (res?.ok) {
+        p.summary.setAiData(res.data);
+      } else {
+        p.summary.setAiError(res?.error || chrome.runtime.lastError?.message || "no response", () => generateAiSummary(repo));
+      }
+    });
+  }
+
+  function askQuestion(question) {
+    const p = ensurePanel();
+    const repo = repoContext.current();
+    if (!repo) return;
+    p.chat.setRepoContext(p.chat.repo || { full: repo.full, branch: "main" });
+    p.chat.setBusy(true);
+    p.chat.showThinking(strings.stages.ask);
+    chrome.runtime.sendMessage({ type: config.messages.ask, repo: repo.full, question }, (res) => {
+      p.chat.setBusy(false);
+      if (res?.ok) {
+        p.chat.addAnswer(res.data);
+      } else {
+        const reason = res?.error || chrome.runtime.lastError?.message || strings.chat.offline;
+        p.chat.addError(reason, () => {
+          p.chat.addMessage("user", question);
+          askQuestion(question);
+        });
+      }
+    });
+  }
+
+  // Long-running stage updates from the service worker ("Cloning…", "Indexing…", "Writing…").
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type !== config.messages.progress || !panel) return;
+    if (msg.op === "ask") panel.chat.updateStatus(msg.stage);
+    if (msg.op === "summary") panel.summary.updateAiStage(msg.stage);
+  });
 
   function setOpen(open) {
     isOpen = open;
