@@ -6,6 +6,8 @@ RepoGuide.Summary = class Summary {
       className: "rg-summary",
       attrs: { "aria-live": "polite", "data-state": "idle" },
     });
+    // The AI summary block below the GitHub metadata; its state is managed independently.
+    this.ai = RepoGuide.dom.el("div", { className: "rg-ai", attrs: { "data-state": "idle" } });
   }
 
   setLoading() {
@@ -64,8 +66,73 @@ RepoGuide.Summary = class Summary {
       );
     }
 
+    children.push(this.ai);
     this.element.dataset.state = "ok";
     this.element.replaceChildren(...children);
+  }
+
+  setAiChecking() {
+    const { strings, dom } = RepoGuide;
+    this.ai.dataset.state = "loading";
+    this.ai.replaceChildren(
+      dom.el("div", { className: "rg-sum-head", children: [dom.el("span", { className: "rg-sum-label", text: strings.summary.aiLabel })] }),
+      dom.el("div", { className: "rg-sk", attrs: { style: "width:70%" } })
+    );
+  }
+
+  setAiGenerate(onGenerate) {
+    const { strings, dom } = RepoGuide;
+    const button = dom.el("button", { className: "rg-btn rg-ai-generate", text: strings.summary.aiGenerate });
+    button.addEventListener("click", onGenerate);
+    this.ai.dataset.state = "empty";
+    this.ai.replaceChildren(
+      dom.el("div", { className: "rg-sum-head", children: [dom.el("span", { className: "rg-sum-label", text: strings.summary.aiLabel })] }),
+      dom.el("p", { className: "rg-ai-empty", text: strings.summary.aiEmpty }),
+      button
+    );
+  }
+
+  setAiWorking(stage) {
+    const { strings, dom } = RepoGuide;
+    this.ai.dataset.state = "loading";
+    this.ai.replaceChildren(
+      dom.el("div", { className: "rg-sum-head", children: [
+        dom.el("span", { className: "rg-sum-label", text: strings.summary.aiLabel }),
+      ] }),
+      dom.el("div", { className: "rg-ai-stage", children: [
+        dom.el("span", { className: "rg-dots", html: "<i></i><i></i><i></i>" }),
+        dom.el("span", { className: "rg-stage", text: stage }),
+      ] })
+    );
+  }
+
+  updateAiStage(stage) {
+    const el = this.ai.querySelector(".rg-stage");
+    if (el) el.textContent = stage;
+  }
+
+  setAiData(d) {
+    const { strings, dom, markdown } = RepoGuide;
+    this.ai.dataset.state = "ok";
+    this.ai.replaceChildren(
+      dom.el("div", { className: "rg-sum-head", children: [
+        dom.el("span", { className: "rg-sum-label", text: strings.summary.aiLabel }),
+        dom.el("span", { className: "rg-sum-updated", text: `${d.model}${d.cached ? " · cached" : ""}` }),
+      ] }),
+      dom.el("div", { className: "rg-ai-body", html: markdown.render(d.summary) })
+    );
+  }
+
+  setAiError(reason, onRetry) {
+    const { strings, dom } = RepoGuide;
+    const retry = dom.el("button", { className: "rg-btn", text: strings.summary.retry });
+    retry.addEventListener("click", onRetry);
+    this.ai.dataset.state = "error";
+    this.ai.replaceChildren(
+      dom.el("div", { className: "rg-sum-head", children: [dom.el("span", { className: "rg-sum-label", text: strings.summary.aiLabel })] }),
+      dom.el("div", { className: "rg-error-box", text: `${strings.summary.aiErrorTitle}. ${reason}` }),
+      retry
+    );
   }
 
   setError(reason, onRetry) {
