@@ -45,10 +45,12 @@ class RepoService:
         self._lock = asyncio.Lock()
         self._run_git = runner or self._run_git_subprocess
 
-    async def clone(self, full_name: str) -> RepoInfo:
-        """Clone owner/name into the store. Idempotent: an existing clone is returned as-is."""
+    async def clone(self, full_name: str, *, token: str | None = None) -> RepoInfo:
+        """Clone owner/name into the store. Idempotent: an existing clone is returned as-is.
+        A per-call token (from the extension) overrides the server-level setting."""
         if not FULL_NAME_RE.match(full_name):
             raise InvalidRepoNameError(f"'{full_name}' is not a valid owner/name")
+        effective_token = token or self._settings.github_token
         async with self._lock:
             registry = self._read_registry()
             existing = registry.get(full_name)
@@ -62,9 +64,10 @@ class RepoService:
             await self._git(
                 ["clone", "--depth", str(self._settings.clone_depth), url, str(target)],
                 self._settings.clone_timeout_s,
+                effective_token,
             )
-            sha = (await self._git(["-C", str(target), "rev-parse", "HEAD"], 30)).strip()
-            branch = (await self._git(["-C", str(target), "rev-parse", "--abbrev-ref", "HEAD"], 30)).strip()
+            sha = (await self._git(["-C", str(target), "rev-parse", "HEAD"], 30, effective_token)).strip()
+            branch = (await self._git(["-C", str(target), "rev-parse", "--abbrev-ref", "HEAD"], 30, effective_token)).strip()
             info = RepoInfo(
                 full_name=full_name,
                 commit_sha=sha,
@@ -87,18 +90,24 @@ class RepoService:
         """Where a cloned repo lives on disk (whether or not it has been cloned)."""
         return self._store / full_name
 
-    async def _git(self, args: list[str], timeout_s: float) -> str:
-        # An optional token travels as a git extraheader, never inside the URL or a log line.
-        token = self._settings.github_token
+    async def _git(self, args: list[str], timeout_s: float, token: str | None = None) -> str:
+        # An optional token travels as a git extraheader, never inside the URL or a log line,
+        # and is scrubbed from any error text before it leaves this method.
         if token:
             import base64
 
             header = base64.b64encode(f"x-access-token:{token}".encode()).decode()
             args = ["-c", f"http.https://github.com/.extraheader=Authorization: Basic {header}", *args]
-        return await self._run_git(args, timeout_s)
+        try:
+            return await self._run_git(args, timeout_s)
+        except CloneError as err:
+            if token:
+                err.args = tuple(str(a).replace(token, "***") for a in err.args)
+            raise
 
     # Without credentials, git cannot tell "private" from "does not exist"; both end in an
     # auth prompt, which we disable. Any of these therefore mean "not reachable as a public repo".
+    # Token scrubbing happens in _git so it covers both the server-level and per-request tokens.
     NOT_FOUND_PHRASES = (
         "not found",
         "does not exist",
@@ -121,17 +130,13 @@ class RepoService:
             await proc.wait()
             raise CloneTimeoutError(f"git timed out after {timeout_s}s")
         if proc.returncode != 0:
-            detail = self._sanitize(stderr.decode(errors="replace").strip())
+            detail = stderr.decode(errors="replace").strip()
             if any(phrase in detail.lower() for phrase in self.NOT_FOUND_PHRASES):
                 raise RepoNotFoundError(
-                    "remote repository not found or not public (check the name, or set REPOGUIDE_GITHUB_TOKEN for private repos)"
+                    "remote repository not found or not public (check the name, or provide a GitHub token for private repos)"
                 )
             raise CloneError(detail or f"git exited {proc.returncode}")
         return stdout.decode(errors="replace")
-
-    def _sanitize(self, text: str) -> str:
-        token = self._settings.github_token
-        return text.replace(token, "***") if token else text
 
     def _read_registry(self) -> dict:
         if not self._registry_path.exists():

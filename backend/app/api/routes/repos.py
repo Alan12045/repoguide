@@ -15,7 +15,7 @@ async def clone_repo(
 ) -> RepoInfo:
     """Shallow-clone a GitHub repo into the local store. Idempotent: 200 if it is already there."""
     try:
-        info = await service.clone(body.repo)
+        info = await service.clone(body.repo, token=body.github_token)
     except CloneError as err:
         raise HTTPException(status_code=err.status_code, detail=str(err))
     response.status_code = 200 if info.already_cloned else 201

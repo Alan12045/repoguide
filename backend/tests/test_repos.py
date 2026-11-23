@@ -117,3 +117,39 @@ def test_registry_survives_a_new_service_instance(repo_settings, remotes):
         assert again.list_repos().count == 1
 
     asyncio.run(go())
+
+
+def test_per_request_token_travels_as_extraheader_and_is_scrubbed(tmp_path):
+    """A token passed to clone() rides as a git extraheader and never leaks into errors."""
+    from app.services.repo_service import CloneError
+
+    calls = []
+
+    async def runner(args, timeout_s):
+        calls.append(args)
+        if "rev-parse" in args:
+            return "main\n" if "--abbrev-ref" in args else "abc123\n"
+        return ""
+
+    settings = Settings(repo_store_dir=str(tmp_path / "store"), clone_url_template="https://github.com/{repo}.git")
+    service = RepoService(settings, runner=runner)
+    info = asyncio.run(service.clone("a/b", token="tok-secret-123"))
+    assert info.commit_sha == "abc123"
+    clone_args = " ".join(next(a for a in calls if "clone" in a))
+    assert "http.https://github.com/.extraheader=Authorization: Basic" in clone_args
+    assert "tok-secret-123" not in clone_args  # only its base64 form travels
+
+    async def failing(args, timeout_s):
+        raise CloneError("fatal: tok-secret-123 appeared in stderr")
+
+    service2 = RepoService(settings, runner=failing)
+    with pytest.raises(CloneError) as err:
+        asyncio.run(service2.clone("c/d", token="tok-secret-123"))
+    assert "tok-secret-123" not in str(err.value)
+
+
+def test_clone_endpoint_accepts_per_request_token(repo_client, repo_settings, monkeypatch):
+    """The endpoint forwards the request token to the service; file:// remotes ignore it."""
+    res = repo_client.post("/repos", json={"repo": "pallets/flask", "github_token": "tok-irrelevant"})
+    assert res.status_code == 201
+    assert "tok-irrelevant" not in res.text
