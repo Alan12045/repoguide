@@ -15,6 +15,17 @@
       <input id="url" type="url" spellcheck="false" autocomplete="off">
       <div class="actions"><button id="save" data-text="popup.save"></button><span id="msg" role="status"></span></div>
     </section>
+    <section class="card">
+      <div class="row"><span class="label" data-text="popup.tokenLabel"></span><span class="chip" id="tchip" data-state="loading"></span></div>
+      <label for="token" data-text="popup.tokenFieldLabel"></label>
+      <input id="token" type="password" spellcheck="false" autocomplete="off">
+      <div class="actions">
+        <button id="tsave" data-text="popup.tokenSave"></button>
+        <button id="tclear" class="ghost" data-text="popup.tokenClear"></button>
+        <span id="tmsg" role="status"></span>
+      </div>
+      <p class="note" data-text="popup.tokenHint"></p>
+    </section>
     <p class="hint" data-text="popup.hint"></p>
   </main>
   <script src="../shared/namespace.js"></script>
