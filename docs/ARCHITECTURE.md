@@ -6,7 +6,8 @@ extension/                 Chrome extension (Manifest V3, classic scripts, globa
   icons/
   src/
     shared/                config.js (all constants), strings.js (all UI text), http.js (fetch + timeouts),
-                           settings-service.js, backend-client.js, github-client.js (repo metadata),
+                           settings-service.js, backend-client.js (clone/index/ask/summary),
+                           github-client.js (repo metadata, token-aware), markdown.js (safe LLM output rendering),
                            repo-context.js
     background/            service-worker.js (health checks, GitHub API calls, message routing)
     content/               main.js (entry), components/ (launcher, panel, summary, chat, icons),
@@ -32,6 +33,10 @@ docs/
 - Network calls happen in the service worker (`github-client`, `backend-client` over `http.js`);
   content scripts ask for data over `chrome.runtime` messages.
 - Routes stay thin. Logic lives in services.
+- The service worker orchestrates clone -> index -> ask/summary and reports stages to the tab;
+  content scripts never call the backend directly.
+- The user's GitHub token lives in chrome.storage.local (never sync), is write-only in the popup,
+  and travels to the backend as a per-request clone field - never stored server-side, scrubbed from errors.
 - Clone failures map to HTTP by exception class (`CloneError.status_code`), not by string checks in routes.
 - The optional GitHub token travels as a git extraheader and is stripped from error text; it never
   appears in URLs, the registry or logs.

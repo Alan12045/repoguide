@@ -5,8 +5,9 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 ## What works today
 
 - RepoGuide button in the GitHub repo header opens a side panel.
-- The panel shows a repository summary (description, language, stars, forks, open issues, license, topics and a README excerpt) from the GitHub API.
-- The Ask tab is a working chat interface; answers with file-and-line citations arrive once the backend indexing lands.
+- The panel shows a repository summary (description, language, stars, forks, open issues, license, topics and a README excerpt) from the GitHub API, plus a cached AI summary written by the backend.
+- The Ask tab answers real questions: the backend clones and indexes the repo on first ask, then replies with answers whose every claim links to the exact file and lines. Citations open the matching lines on GitHub.
+- Private repos work: paste a GitHub personal access token in the popup. It is stored only on the device (never synced), sent to the GitHub API for metadata and to the backend for the clone.
 - Toolbar popup shows backend health and lets you change the backend URL.
 - Backend can shallow-clone any public GitHub repo into its local store and list what it holds: `POST /repos`, `GET /repos`, `GET /repos/{owner}/{name}` (see /docs).
 - Backend indexes cloned repos: tree-sitter splits code into functions/classes with exact line ranges, chunks are embedded locally (MiniLM, no API key) into Chroma. `POST /repos/{owner}/{name}/index`, then `POST .../search` for semantic search over chunks.
