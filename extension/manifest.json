@@ -41,6 +41,7 @@
         "src/shared/http.js",
         "src/shared/settings-service.js",
         "src/shared/backend-client.js",
+        "src/shared/markdown.js",
         "src/shared/repo-context.js",
         "src/content/utils.js",
         "src/content/styles.js",

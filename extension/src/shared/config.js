@@ -5,15 +5,27 @@ RepoGuide.config = Object.freeze({
     url: "http://localhost:8000", // default, user-editable in the popup
     healthPath: "/health",
     timeoutMs: 5000,
+    reposPath: "/repos",
+    // Per-call timeouts: indexing a large repo is the long pole.
+    cloneTimeoutMs: 180000,
+    indexTimeoutMs: 600000,
+    askTimeoutMs: 90000,
+    summaryTimeoutMs: 120000,
   }),
   storageKeys: Object.freeze({
     backendUrl: "backendUrl",
+    githubToken: "githubToken", // chrome.storage.local only: a PAT must not sync to a Google account
   }),
   messages: Object.freeze({
     health: "repoguide:health",
     repoSummary: "repoguide:repo-summary",
+    ask: "repoguide:ask",
+    summaryGet: "repoguide:summary-get",
+    summaryGenerate: "repoguide:summary-generate",
+    progress: "repoguide:progress",
   }),
   github: Object.freeze({
+    webUrl: "https://github.com",
     // Paths whose first segment is a GitHub feature, not a repository owner.
     reservedOwners: Object.freeze([
       "settings", "marketplace", "explore", "notifications", "pulls", "issues", "codespaces", "sponsors",
@@ -59,7 +71,6 @@ RepoGuide.config = Object.freeze({
   }),
   chat: Object.freeze({
     maxLength: 500,
-    replyDelayMs: 600, // pause before the placeholder reply, so the exchange reads as a reply
     suggestions: Object.freeze([
       "What does this project do?",
       "How do I install and run it?",
