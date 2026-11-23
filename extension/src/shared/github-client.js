@@ -1,5 +1,5 @@
 // Read-only GitHub REST API access for repository metadata. Runs in the service worker.
-// Unauthenticated for now (public repos only); token sign-in for private repos arrives on day 6.
+// Unauthenticated for public repos; the user's token (popup) unlocks private repos.
 RepoGuide.githubClient = (() => {
   const { api } = RepoGuide.config.github;
 
@@ -29,14 +29,19 @@ RepoGuide.githubClient = (() => {
     return `${joined.slice(0, api.readmeMaxChars).replace(/\s+\S*$/, "")}…`;
   }
 
-  async function summary(repo) {
-    const metaP = RepoGuide.http.json(api.baseUrl, fill(api.repoPath, repo), { timeoutMs: api.timeoutMs });
+  async function summary(repo, token) {
+    const auth = token ? { Authorization: `Bearer ${token}` } : {};
+    const metaP = RepoGuide.http.json(api.baseUrl, fill(api.repoPath, repo), { timeoutMs: api.timeoutMs, headers: auth });
     const readmeP = RepoGuide.http
-      .text(api.baseUrl, fill(api.readmePath, repo), { timeoutMs: api.timeoutMs, headers: { Accept: api.readmeAccept } })
+      .text(api.baseUrl, fill(api.readmePath, repo), {
+        timeoutMs: api.timeoutMs,
+        headers: { Accept: api.readmeAccept, ...auth },
+      })
       .catch(() => null); // a missing README never fails the summary
     const [meta, readme] = await Promise.all([metaP, readmeP]);
     return {
       fullName: meta.full_name,
+      defaultBranch: meta.default_branch,
       description: meta.description,
       language: meta.language,
       stars: meta.stargazers_count,
