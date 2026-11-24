@@ -186,3 +186,31 @@ def test_search_requires_index(index_client):
     res = index_client.post("/repos/pallets/flask/search", json={"query": "anything"})
     assert res.status_code == 404
     assert index_client.get("/repos/pallets/flask/index").status_code == 404
+
+
+def test_hybrid_search_finds_keyword_matches(index_client):
+    """An exact identifier the embeddings may not capture is found by the keyword half."""
+    index_client.post("/repos/pallets/flask/index")
+    res = index_client.post("/repos/pallets/flask/search", json={"query": "helper_unused", "k": 3})
+    hits = res.json()["hits"]
+    assert any("helper_unused" in h["text"] for h in hits)
+    assert any("keyword" in (h["origin"] or "") for h in hits)
+
+
+def test_vector_only_mode_marks_no_keyword_origin(tmp_path):
+    """search_hybrid=False keeps the pre-day-7 behavior: vector hits only, no origin label."""
+    from app.services.index_service import IndexService
+    from app.services.parser_service import ParserService
+
+    src = tmp_path / "repo"
+    (src / "mod.py").parent.mkdir(parents=True)
+    (src / "mod.py").write_text("def route(url):\n    return url\n")
+    settings = Settings(
+        repo_store_dir=str(tmp_path / "store"),
+        chroma_dir=str(tmp_path / "chroma2"),
+        search_hybrid=False,
+    )
+    index = IndexService(settings, ParserService(settings), embedding_function=FakeEmbedding())
+    index.index_repo("a/b", src)
+    hits = index.search("a/b", "route", 2)
+    assert hits and all(h.origin is None for h in hits)

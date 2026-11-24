@@ -82,6 +82,7 @@ def answers_setup(tmp_path):
         chroma_dir=str(tmp_path / "chroma"),
         clone_timeout_s=30,
         answer_chunk_k=4,
+        answer_min_vector=0.0,  # fake embeddings: always "covered"; the refusal test tightens this
     )
     app = create_app(settings)
     app.state.index_service = IndexService(settings, app.state.parser_service, embedding_function=FakeEmbedding())
@@ -150,3 +151,19 @@ def test_summary_requires_clone(answers_setup):
 def test_get_summary_before_generate_is_404(answers_setup):
     client, _ = answers_setup
     assert client.get("/repos/pallets/flask/summary").status_code == 404
+
+
+def test_ask_declines_when_not_covered(answers_setup):
+    """Tighten the honesty gate past any possible score: the answer declines, cites nothing,
+    and never calls the LLM."""
+    client, llm = answers_setup
+    client.post("/repos/pallets/flask/index")
+    client.app.state.answer_service._s.answer_min_vector = 99.0
+    client.app.state.answer_service._s.answer_min_keyword = 1e9
+    res = client.post("/repos/pallets/flask/ask", json={"question": "how do I bake sourdough bread"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["grounded"] is False
+    assert body["citations"] == []
+    assert "could not find" in body["answer"]
+    assert not llm.prompts
