@@ -11,7 +11,8 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 - Toolbar popup shows backend health and lets you change the backend URL.
 - Backend can shallow-clone any public GitHub repo into its local store and list what it holds: `POST /repos`, `GET /repos`, `GET /repos/{owner}/{name}` (see /docs).
 - Backend indexes cloned repos: tree-sitter splits code into functions/classes with exact line ranges, chunks are embedded locally (MiniLM, no API key) into Chroma. `POST /repos/{owner}/{name}/index`, then `POST .../search` for semantic search over chunks.
-- Backend answers questions with numbered citations into the indexed chunks: `POST /repos/{owner}/{name}/ask`. It can also write a repo summary grounded in the README, manifest, top-level layout and sampled symbols: `POST /repos/{owner}/{name}/summary` (cached, `GET` reads the cache).
+- Backend answers questions with numbered citations into the indexed chunks: `POST /repos/{owner}/{name}/ask`. Retrieval is hybrid (vector similarity fused with BM25 keyword ranking, with per-file diversity) and an honesty gate declines questions the repo cannot answer instead of guessing (`grounded: false`). It can also write a repo summary grounded in the README, manifest, top-level layout and sampled symbols: `POST /repos/{owner}/{name}/summary` (cached, `GET` reads the cache).
+- Retrieval quality is measured, not guessed: `python -m scripts.eval_retrieval` runs a fixed question set against an indexed repo and reports hit@5 for vector-only vs hybrid, plus the honesty-gate signals for off-topic questions.
 - The LLM provider is configurable: Gemini (API key), Ollama (local, no key), or none (endpoints answer 503 until configured). See `.env.example`.
 
 ## Layout

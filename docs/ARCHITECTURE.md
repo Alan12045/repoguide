@@ -20,7 +20,9 @@ backend/                   FastAPI service
   app/services/            business logic (health, repo store: shallow git clones + JSON registry,
                            parser: tree-sitter symbol chunks, index: Chroma embeddings + search,
                            llm: provider-agnostic Gemini/Ollama client, prompts,
-                           answers: retrieved chunks -> cited answer, summaries: README/layout -> LLM write-up)
+                           answers: retrieved chunks -> cited answer + honesty gate,
+                           summaries: README/layout -> LLM write-up,
+                           keyword: BM25 ranking, fused with vectors via RRF)
   app/main.py              create_app() factory
   tests/                   cloning is tested against local file:// remotes, never the network
 docs/
@@ -46,6 +48,12 @@ docs/
   inject a fake. LLM failures map to HTTP by exception class (502 upstream, 503 unconfigured).
 - Answers ground on retrieved chunks and cite with [n] markers; summaries ground on README, manifest,
   top-level layout and sampled symbols, and are cached as JSON next to the Chroma data.
+- Retrieval is hybrid: vector candidates and BM25 keyword candidates fused by reciprocal rank,
+  capped per file for diversity. Keyword tokenization splits snake_case and camelCase so
+  identifier queries match natural language.
+- The honesty gate refuses to answer when neither half clears its bar (`grounded: false`, no
+  LLM call). The keyword bar scores content terms only (stopwords removed) so off-topic
+  questions cannot pass on common words. Thresholds are config, calibrated by scripts/eval_retrieval.py.
 - tree-sitter is pinned to 0.21.x because tree-sitter-languages 1.10 is incompatible with newer cores.
 - Content scripts are classic scripts (MV3 content scripts cannot be ES modules), loaded in dependency order
   from the manifest.
