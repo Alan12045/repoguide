@@ -63,6 +63,20 @@ class Settings(BaseSettings):
     chunk_fallback_lines: int = 80
     max_chunk_chars: int = 4000
     search_default_k: int = 5
+    # Hybrid retrieval: vector similarity fused with BM25 keyword ranking (reciprocal rank
+    # fusion). Candidates are k * mult from each half before fusion.
+    search_hybrid: bool = True
+    search_candidate_mult: int = 6
+    rrf_k: int = 60
+    hybrid_vector_weight: float = 1.0
+    hybrid_keyword_weight: float = 1.0
+    # Diversity: cap chunks per file in the fused results so a cluster of near-identical
+    # test or docs chunks cannot fill the whole top-k and hide the source file.
+    search_max_per_file: int = 2
+    # Honesty gate: below both bars the question is judged not covered by the repo, and /ask
+    # declines instead of letting the LLM guess. Calibrated against the flask index.
+    answer_min_vector: float = 0.30
+    answer_min_keyword: float = 5.0
 
     # LLM provider. "gemini" uses the key below; "ollama" is the no-key local fallback;
     # "none" makes answer/summary endpoints report 503 until a provider is configured.

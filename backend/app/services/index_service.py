@@ -9,6 +9,7 @@ import chromadb
 
 from app.core.config import Settings
 from app.schemas.indexing import IndexStatus, SearchHit
+from app.services.keyword_service import BM25, content_tokens, tokenize
 from app.services.parser_service import ParserService
 
 
@@ -22,6 +23,8 @@ class IndexService:
         self._client = chromadb.PersistentClient(path=settings.chroma_dir)
         self._ef = embedding_function
         self._status_path = Path(settings.chroma_dir) / "status.json"
+        # BM25 index per repo, rebuilt lazily and invalidated when the collection changes.
+        self._bm25_cache: dict[str, tuple[int, BM25, list[str], dict[str, tuple[str, dict]]]] = {}
 
     @staticmethod
     def _collection_name(full_name: str) -> str:
@@ -64,6 +67,7 @@ class IndexService:
         statuses = self._read_statuses()
         statuses[full_name] = status.model_dump(mode="json")
         self._write_statuses(statuses)
+        self._bm25_cache.pop(full_name, None)
         return status
 
     def get_status(self, full_name: str) -> IndexStatus | None:
@@ -71,25 +75,94 @@ class IndexService:
         return IndexStatus(**entry) if entry else None
 
     def search(self, full_name: str, query: str, k: int | None = None) -> list[SearchHit]:
-        collection = self._client.get_collection(self._collection_name(full_name), embedding_function=self._ef)
-        result = collection.query(query_texts=[query], n_results=k or self._s.search_default_k)
-        hits: list[SearchHit] = []
-        for doc, meta, dist in zip(
-            result["documents"][0], result["metadatas"][0], result["distances"][0]
-        ):
-            hits.append(
-                SearchHit(
-                    path=meta["path"],
-                    start_line=meta["start_line"],
-                    end_line=meta["end_line"],
-                    kind=meta["kind"],
-                    symbol=meta["symbol"] or None,
-                    language=meta["language"],
-                    score=round(1 - dist, 4),
-                    text=doc,
-                )
-            )
+        hits, _diag = self.search_scored(full_name, query, k)
         return hits
+
+    def search_scored(self, full_name: str, query: str, k: int | None = None) -> tuple[list[SearchHit], dict]:
+        """Hybrid search: vector similarity fused with BM25 keyword ranking (reciprocal rank
+        fusion). Returns the hits plus diagnostics for the honesty gate: the best vector
+        similarity and best BM25 score seen among the candidates."""
+        s = self._s
+        k = k or s.search_default_k
+        collection = self._client.get_collection(self._collection_name(full_name), embedding_function=self._ef)
+        n_candidates = k * s.search_candidate_mult if s.search_hybrid else k
+        result = collection.query(query_texts=[query], n_results=n_candidates, include=["documents", "metadatas", "distances"])
+
+        def to_hit(doc: str, meta: dict, score: float, origin: str | None) -> SearchHit:
+            return SearchHit(
+                path=meta["path"],
+                start_line=meta["start_line"],
+                end_line=meta["end_line"],
+                kind=meta["kind"],
+                symbol=meta["symbol"] or None,
+                language=meta["language"],
+                score=round(score, 4),
+                text=doc,
+                origin=origin,
+            )
+
+        vector_hits = [
+            (hid, to_hit(doc, meta, 1 - dist, "vector" if s.search_hybrid else None), 1 - dist)
+            for hid, doc, meta, dist in zip(
+                result["ids"][0], result["documents"][0], result["metadatas"][0], result["distances"][0]
+            )
+        ]
+        diag = {
+            "max_vector": max((sim for _id, _h, sim in vector_hits), default=None),
+            "max_keyword": None,
+        }
+        if not s.search_hybrid:
+            return [h for _id, h, _sim in vector_hits], diag
+
+        bm25, ids, docs = self._bm25_for(full_name, collection)
+        lex_scores = bm25.scores(tokenize(query)) if ids else []
+        keyword_ranked = sorted(range(len(ids)), key=lambda i: lex_scores[i], reverse=True)
+        # The gate signal uses content terms only: off-topic questions full of common words
+        # must not look covered just because "what" and "the" appear in every chunk.
+        content = content_tokens(query)
+        diag["max_keyword"] = max(bm25.scores(content), default=None) if content else None
+
+        fused: dict[str, dict] = {}
+        for rank, (hid, hit, sim) in enumerate(vector_hits):
+            entry = fused.setdefault(hid, {"hit": hit, "rrf": 0.0, "origin": set()})
+            entry["rrf"] += s.hybrid_vector_weight / (s.rrf_k + rank + 1)
+            entry["origin"].add("vector")
+        for rank, i in enumerate(keyword_ranked[:n_candidates]):
+            if lex_scores[i] <= 0:
+                break
+            hid = ids[i]
+            doc, meta = docs[hid]
+            entry = fused.setdefault(hid, {"hit": to_hit(doc, meta, 0.0, None), "rrf": 0.0, "origin": set()})
+            entry["rrf"] += s.hybrid_keyword_weight / (s.rrf_k + rank + 1)
+            entry["origin"].add("keyword")
+
+        ordered = sorted(fused.values(), key=lambda e: e["rrf"], reverse=True)
+        per_file: Counter = Counter()
+        hits = []
+        for entry in ordered:
+            hit = entry["hit"]
+            if per_file[hit.path] >= s.search_max_per_file:
+                continue
+            per_file[hit.path] += 1
+            hit.score = round(entry["rrf"], 4)
+            hit.origin = "+".join(sorted(entry["origin"]))
+            hits.append(hit)
+            if len(hits) >= k:
+                break
+        return hits, diag
+
+    def _bm25_for(self, full_name: str, collection) -> tuple[BM25, list[str], dict]:
+        """Lazily build (and cache) the BM25 index over the repo's chunks."""
+        count = collection.count()
+        cached = self._bm25_cache.get(full_name)
+        if cached and cached[0] == count:
+            return cached[1], cached[2], cached[3]
+        data = collection.get(include=["documents", "metadatas"])
+        ids = data["ids"]
+        docs = {hid: (doc, meta) for hid, doc, meta in zip(ids, data["documents"], data["metadatas"])}
+        bm25 = BM25([tokenize(f"{meta['path']} {meta['symbol']} {doc}") for doc, meta in docs.values()])
+        self._bm25_cache[full_name] = (count, bm25, ids, docs)
+        return bm25, ids, docs
 
     def sample_symbols(self, full_name: str, limit: int) -> list[str]:
         """A deduped sample of 'symbol (path)' entries, for grounding the repo summary."""

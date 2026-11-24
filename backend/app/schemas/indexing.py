@@ -26,6 +26,8 @@ class SearchHit(BaseModel):
     language: str
     score: float
     text: str
+    # which retrieval halves found this chunk ("vector", "keyword" or "vector+keyword")
+    origin: str | None = None
 
 
 class SearchResponse(BaseModel):
