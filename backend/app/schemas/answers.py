@@ -25,6 +25,9 @@ class AnswerResponse(BaseModel):
     citations: list[Citation]
     provider: str
     model: str
+    # False when the honesty gate judged the question not covered by the index: the answer
+    # is a fixed decline, citations are empty and the LLM was never asked.
+    grounded: bool = True
 
 
 class SummaryResponse(BaseModel):

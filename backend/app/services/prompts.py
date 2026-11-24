@@ -5,7 +5,7 @@ ANSWER_TEMPLATE = """You are RepoGuide, an assistant that answers questions abou
 
 Answer the question using ONLY the code chunks below. Rules:
 - Cite every claim with [n], the number of the chunk it comes from. Never invent file names or line numbers.
-- If the chunks do not contain the answer, say plainly that you are not sure and what is missing.
+- If the chunks do not contain the answer, say plainly that you could not find it in this repository. Do not guess, do not answer from general knowledge, and do not cite chunks that do not support the claim.
 - Be concise and concrete. Reference symbols by name when useful.
 
 Question: {question}
@@ -15,6 +15,14 @@ Chunks:
 """
 
 CHUNK_BLOCK = "[{i}] {path} lines {start}-{end} ({kind}{symbol})\n{text}"
+
+# Returned without calling the LLM when the honesty gate finds the question is not covered
+# by the indexed chunks at all.
+HONEST_REFUSAL = (
+    "I could not find anything about that in this repository's indexed code and docs, "
+    "so I would rather say so than guess. Try asking about how the code works - for example "
+    "what a file, class or feature does."
+)
 
 SUMMARY_TEMPLATE = """You are RepoGuide. Write a clear, beginner-friendly summary of the GitHub repository {repo}.
 

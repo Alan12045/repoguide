@@ -13,7 +13,19 @@ class AnswerService:
         self._llm = llm
 
     async def answer(self, full_name: str, question: str, k: int | None) -> AnswerResponse:
-        hits = self._index.search(full_name, question, k or self._s.answer_chunk_k)
+        hits, diag = self._index.search_scored(full_name, question, k or self._s.answer_chunk_k)
+        if not self._covered(diag):
+            # The honesty gate: the question does not match this repo's code or docs well
+            # enough, so decline instead of letting the LLM guess.
+            return AnswerResponse(
+                full_name=full_name,
+                question=question,
+                answer=prompts.HONEST_REFUSAL,
+                citations=[],
+                provider=self._llm.provider,
+                model=self._llm.model,
+                grounded=False,
+            )
         chunk_text = "\n\n".join(
             prompts.CHUNK_BLOCK.format(
                 i=i + 1,
@@ -47,4 +59,11 @@ class AnswerService:
             citations=citations,
             provider=self._llm.provider,
             model=self._llm.model,
+        )
+
+    def _covered(self, diag: dict) -> bool:
+        """Covered when either retrieval half is confident: a strong vector match or a strong
+        keyword match (exact identifiers the embedding may not capture)."""
+        return (diag["max_vector"] is not None and diag["max_vector"] >= self._s.answer_min_vector) or (
+            diag["max_keyword"] is not None and diag["max_keyword"] >= self._s.answer_min_keyword
         )
