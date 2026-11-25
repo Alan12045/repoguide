@@ -21,6 +21,7 @@ backend/                   FastAPI service
                            parser: tree-sitter symbol chunks, index: Chroma embeddings + search,
                            llm: provider-agnostic Gemini/Ollama client, prompts,
                            answers: retrieved chunks -> cited answer + honesty gate,
+                           explains: one file/folder -> cited walkthrough,
                            summaries: README/layout -> LLM write-up,
                            keyword: BM25 ranking, fused with vectors via RRF)
   app/main.py              create_app() factory
@@ -54,6 +55,10 @@ docs/
 - The honesty gate refuses to answer when neither half clears its bar (`grounded: false`, no
   LLM call). The keyword bar scores content terms only (stopwords removed) so off-topic
   questions cannot pass on common words. Thresholds are config, calibrated by scripts/eval_retrieval.py.
+- The explain flow (extension Explain buttons -> POST .../explain) reads the path's own chunks
+  straight from the collection (exact path for files, prefix for folders), picks definitions
+  first with a per-file cap, and uses the same [n] citation contract. A path with no indexed
+  chunks returns a fixed decline (`grounded: false`) without calling the LLM.
 - tree-sitter is pinned to 0.21.x because tree-sitter-languages 1.10 is incompatible with newer cores.
 - Content scripts are classic scripts (MV3 content scripts cannot be ES modules), loaded in dependency order
   from the manifest.
