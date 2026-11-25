@@ -8,10 +8,16 @@
 
   let launcher;
   let panel;
+  let explainer;
   let isOpen = false;
   const summaryCache = new Map(); // repo full name -> GitHub metadata, for this page session
 
   const ensureLauncher = () => (launcher ||= new RepoGuide.Launcher({ onToggle: () => setOpen(!isOpen) }));
+  const ensureExplainer = () =>
+    (explainer ||= new RepoGuide.Explain({
+      onExplain: (target) => explainPath(target),
+      getBranch: () => panel?.chat?.repo?.branch,
+    }));
   const ensurePanel = () => {
     if (!panel) {
       panel = new RepoGuide.Panel({ onClose: () => setOpen(false), onAsk: askQuestion });
@@ -74,6 +80,26 @@
     });
   }
 
+  // A file/folder Explain click: opens the panel and asks the backend about that path.
+  function explainPath(target) {
+    const p = ensurePanel();
+    const repo = repoContext.current();
+    if (!repo) return;
+    if (!isOpen) setOpen(true);
+    p.chat.setRepoContext(p.chat.repo || { full: repo.full, branch: "main" });
+    p.chat.setBusy(true);
+    p.chat.addMessage("user", target.kind === "folder" ? strings.explain.userLabelFolder(target.path) : strings.explain.userLabelFile(target.path));
+    p.chat.showThinking(strings.stages.explain(target.path));
+    chrome.runtime.sendMessage({ type: config.messages.explain, repo: repo.full, path: target.path, kind: target.kind }, (res) => {
+      p.chat.setBusy(false);
+      if (res?.ok) {
+        p.chat.addAnswer(res.data);
+      } else {
+        p.chat.addError(res?.error || chrome.runtime.lastError?.message || strings.chat.offline, () => explainPath(target));
+      }
+    });
+  }
+
   function askQuestion(question) {
     const p = ensurePanel();
     const repo = repoContext.current();
@@ -124,6 +150,7 @@
     } else if (!mounted) {
       ensureLauncher().mount();
     }
+    if (onRepo) ensureExplainer().scan();
   }
 
   document.addEventListener("keydown", (e) => e.key === config.ui.closeKey && isOpen && setOpen(false));

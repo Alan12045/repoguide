@@ -74,6 +74,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg?.type === messages.explain) {
+    (async () => {
+      const { backendUrl, githubToken } = await settings.get();
+      const report = reporter(sender, "ask"); // same op: the chat thread shows the stages
+      try {
+        await ensureIndexed(backendUrl, msg.repo, githubToken, report);
+        report(strings.stages.explain(msg.path));
+        sendResponse(await backendClient.explain(backendUrl, msg.repo, msg.path, msg.kind));
+      } catch (err) {
+        sendResponse({ ok: false, status: err.status, error: String(err.message || err) });
+      }
+    })();
+    return true;
+  }
+
   if (msg?.type === messages.summaryGet) {
     (async () => {
       const { backendUrl } = await settings.get();

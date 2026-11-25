@@ -43,10 +43,17 @@ RepoGuide.backendClient = (() => {
       timeoutMs: backend.askTimeoutMs,
     });
 
+  const explain = (baseUrl, fullName, path, kind) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/explain`, {
+      method: "POST",
+      body: { path, kind },
+      timeoutMs: backend.explainTimeoutMs,
+    });
+
   const getSummary = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/summary`);
 
   const createSummary = (baseUrl, fullName) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/summary`, { method: "POST", timeoutMs: backend.summaryTimeoutMs });
 
-  return { health, cloneRepo, indexRepo, indexStatus, ask, getSummary, createSummary };
+  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getSummary, createSummary };
 })();
