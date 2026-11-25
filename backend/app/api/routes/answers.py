@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.deps import get_answer_service, get_index_service, get_repo_service, get_summary_service
-from app.schemas.answers import AnswerResponse, AskRequest, SummaryResponse
+from app.api.deps import get_answer_service, get_explain_service, get_index_service, get_repo_service, get_summary_service
+from app.schemas.answers import AnswerResponse, AskRequest, ExplainRequest, ExplainResponse, SummaryResponse
 from app.services.answer_service import AnswerService
+from app.services.explain_service import ExplainService
 from app.services.index_service import IndexService
 from app.services.llm_service import LLMError
 from app.services.repo_service import RepoService
@@ -25,6 +26,24 @@ async def ask(
         raise HTTPException(status_code=404, detail=f"'{full_name}' has not been indexed yet")
     try:
         return await answers.answer(full_name, body.question, body.k)
+    except LLMError as err:
+        raise HTTPException(status_code=err.status_code, detail=str(err))
+
+
+@router.post("/repos/{owner}/{name}/explain", response_model=ExplainResponse)
+async def explain(
+    owner: str,
+    name: str,
+    body: ExplainRequest,
+    explains: ExplainService = Depends(get_explain_service),
+    index: IndexService = Depends(get_index_service),
+) -> ExplainResponse:
+    """Explain one file or folder from its own indexed chunks, with numbered citations."""
+    full_name = f"{owner}/{name}"
+    if index.get_status(full_name) is None:
+        raise HTTPException(status_code=404, detail=f"'{full_name}' has not been indexed yet")
+    try:
+        return await explains.explain(full_name, body.path, body.kind)
     except LLMError as err:
         raise HTTPException(status_code=err.status_code, detail=str(err))
 

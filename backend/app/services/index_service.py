@@ -164,6 +164,37 @@ class IndexService:
         self._bm25_cache[full_name] = (count, bm25, ids, docs)
         return bm25, ids, docs
 
+    def chunks_for_path(self, full_name: str, path: str, *, prefix: bool = False) -> list[SearchHit]:
+        """All indexed chunks for one file (exact path) or a folder (path prefix), ordered by
+        path and line number. Powers the explain flow; no similarity ranking involved."""
+        collection = self._client.get_collection(self._collection_name(full_name), embedding_function=self._ef)
+        if prefix:
+            data = collection.get(include=["documents", "metadatas"])
+            wanted = path.rstrip("/") + "/"
+            rows = [
+                (doc, meta)
+                for doc, meta in zip(data["documents"], data["metadatas"])
+                if meta["path"].startswith(wanted)
+            ]
+        else:
+            data = collection.get(where={"path": path}, include=["documents", "metadatas"])
+            rows = list(zip(data["documents"], data["metadatas"]))
+        rows.sort(key=lambda row: (row[1]["path"], row[1]["start_line"]))
+        return [
+            SearchHit(
+                path=meta["path"],
+                start_line=meta["start_line"],
+                end_line=meta["end_line"],
+                kind=meta["kind"],
+                symbol=meta["symbol"] or None,
+                language=meta["language"],
+                score=0.0,
+                text=doc,
+                origin=None,
+            )
+            for doc, meta in rows
+        ]
+
     def sample_symbols(self, full_name: str, limit: int) -> list[str]:
         """A deduped sample of 'symbol (path)' entries, for grounding the repo summary."""
         collection = self._client.get_collection(self._collection_name(full_name), embedding_function=self._ef)

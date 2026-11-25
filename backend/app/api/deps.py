@@ -1,6 +1,7 @@
 from fastapi import Request
 
 from app.services.answer_service import AnswerService
+from app.services.explain_service import ExplainService
 from app.services.health_service import HealthService
 from app.services.index_service import IndexService
 from app.services.llm_service import LLMService
@@ -31,3 +32,7 @@ def get_answer_service(request: Request) -> AnswerService:
 
 def get_summary_service(request: Request) -> SummaryService:
     return request.app.state.summary_service
+
+
+def get_explain_service(request: Request) -> ExplainService:
+    return request.app.state.explain_service

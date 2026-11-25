@@ -42,3 +42,32 @@ Top-level layout:
 Key symbols:
 {symbols}
 """
+
+EXPLAIN_FILE_TEMPLATE = """You are RepoGuide. Explain the file {path} in the GitHub repository {repo}.
+
+Use ONLY the file's code chunks below. Rules:
+- Say what the file is for, then walk through its important pieces (classes, functions, constants) in a few short paragraphs or a compact list.
+- Cite every claim with [n], the number of the chunk it comes from. Never invent file names or line numbers.
+- Be concise and concrete, friendly to someone seeing this codebase for the first time.
+
+Chunks from {path}:
+{chunks}
+"""
+
+EXPLAIN_FOLDER_TEMPLATE = """You are RepoGuide. Explain the folder {path} in the GitHub repository {repo}.
+
+Use ONLY the code chunks below, sampled from the files inside this folder. Rules:
+- Say what the folder is for in one or two sentences, then cover the role of each important file inside it.
+- Cite every claim with [n], the number of the chunk it comes from. Never invent file names or line numbers.
+- Be concise and concrete, friendly to someone seeing this codebase for the first time.
+
+Chunks from {path}:
+{chunks}
+"""
+
+# Returned without calling the LLM when the path has no indexed chunks (binary file,
+# skipped directory, or a path that does not exist in the clone).
+EXPLAIN_NOT_INDEXED = (
+    "This path has no indexed code to explain - it may be a binary file, a skipped "
+    "directory, or something that does not exist in this repository."
+)

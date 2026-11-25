@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.services.answer_service import AnswerService
+from app.services.explain_service import ExplainService
 from app.services.health_service import HealthService
 from app.services.index_service import IndexService
 from app.services.llm_service import LLMService
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.index_service = IndexService(settings, app.state.parser_service)
     app.state.llm_service = LLMService(settings)
     app.state.answer_service = AnswerService(settings, app.state.index_service, app.state.llm_service)
+    app.state.explain_service = ExplainService(settings, app.state.index_service, app.state.llm_service)
     app.state.summary_service = SummaryService(
         settings, app.state.repo_service, app.state.index_service, app.state.llm_service
     )

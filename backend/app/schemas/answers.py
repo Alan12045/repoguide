@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -37,3 +38,21 @@ class SummaryResponse(BaseModel):
     provider: str
     model: str
     cached: bool
+
+
+class ExplainRequest(BaseModel):
+    path: str = Field(min_length=1, examples=["src/flask/app.py"])
+    kind: Literal["file", "folder"] = "file"
+
+
+class ExplainResponse(BaseModel):
+    full_name: str
+    path: str
+    kind: str
+    answer: str
+    citations: list[Citation]
+    provider: str
+    model: str
+    # False when the path has no indexed chunks (binary file, skipped directory): the answer
+    # is a fixed explanation and the LLM was never asked.
+    grounded: bool = True

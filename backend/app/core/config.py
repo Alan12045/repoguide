@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     llm_max_answer_tokens: int = 1024
     llm_max_summary_tokens: int = 2048
     answer_chunk_k: int = 8
+    # Explain a file or folder: how many of its chunks reach the LLM, and the per-file cap
+    # when a folder is explained (so one big file cannot crowd out its siblings).
+    explain_max_chunks: int = 12
+    explain_max_per_file: int = 4
     summary_readme_chars: int = 6000
     summary_manifest_chars: int = 2000
     summary_symbol_limit: int = 25
