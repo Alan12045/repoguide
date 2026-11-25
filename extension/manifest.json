@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RepoGuide",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Understand any GitHub repository: explain files, ask questions with file and line proof, and find similar projects.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -50,6 +50,7 @@
         "src/content/components/chat.js",
         "src/content/components/launcher.js",
         "src/content/components/panel.js",
+        "src/content/components/explain.js",
         "src/content/main.js"
       ],
       "run_at": "document_idle"

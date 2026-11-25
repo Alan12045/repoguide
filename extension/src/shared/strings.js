@@ -26,6 +26,12 @@ RepoGuide.strings = Object.freeze({
     aiNote: (meta) => meta,
     aiErrorTitle: "Could not write the summary",
   },
+  explain: {
+    buttonTitle: (path) => `Explain ${path} with RepoGuide`,
+    headerButton: "Explain",
+    userLabelFile: (path) => `Explain the file ${path}`,
+    userLabelFolder: (path) => `Explain the folder ${path}`,
+  },
   chat: {
     emptyTitle: "Ask this repository anything",
     emptyBody:
@@ -42,6 +48,7 @@ RepoGuide.strings = Object.freeze({
     clone: "Cloning the repository…",
     index: "Indexing the code - first time only…",
     ask: "Thinking…",
+    explain: (path) => `Explaining ${path}…`,
     summaryPrep: "Reading the repository (clone + index, first time only)…",
     summary: "Writing the summary…",
   }),

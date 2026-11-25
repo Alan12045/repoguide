@@ -10,6 +10,7 @@ RepoGuide.config = Object.freeze({
     cloneTimeoutMs: 180000,
     indexTimeoutMs: 600000,
     askTimeoutMs: 90000,
+    explainTimeoutMs: 90000,
     summaryTimeoutMs: 120000,
   }),
   storageKeys: Object.freeze({
@@ -20,6 +21,7 @@ RepoGuide.config = Object.freeze({
     health: "repoguide:health",
     repoSummary: "repoguide:repo-summary",
     ask: "repoguide:ask",
+    explain: "repoguide:explain",
     summaryGet: "repoguide:summary-get",
     summaryGenerate: "repoguide:summary-generate",
     progress: "repoguide:progress",
@@ -68,6 +70,8 @@ RepoGuide.config = Object.freeze({
       "src/content/styles/summary.css",
       "src/content/styles/chat.css",
     ]),
+    // Page-level (injected into GitHub's DOM, not the panel shadow root).
+    explainSheet: "src/content/styles/explain.css",
   }),
   chat: Object.freeze({
     maxLength: 500,
@@ -76,6 +80,18 @@ RepoGuide.config = Object.freeze({
       "How do I install and run it?",
       "Where is the main entry point?",
     ]),
+  }),
+  explain: Object.freeze({
+    // GitHub's file tree rows and the file/folder links inside them.
+    rowSelector: "tr.react-directory-row",
+    linkSelector: "a[href*='/blob/'], a[href*='/tree/']",
+    // File (blob) and folder (tree) pages get a header action next to the path breadcrumb.
+    headerMountSelectors: Object.freeze([
+      ".react-blob-header",
+      "[data-testid='blob-header']",
+      ".react-tree-header",
+    ]),
+    headerButtonId: "repoguide-explain-header",
   }),
   features: Object.freeze({
     // Switches for features that arrive in later days. Off means the UI shows a "soon" tab.
