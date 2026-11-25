@@ -54,12 +54,21 @@ Chunks from {path}:
 {chunks}
 """
 
-EXPLAIN_FOLDER_TEMPLATE = """You are RepoGuide. Explain the folder {path} in the GitHub repository {repo}.
+EXPLAIN_FOLDER_TEMPLATE = """You are RepoGuide. Explain the folder {path} in the GitHub repository {repo} to someone seeing this codebase for the first time.
 
-Use ONLY the code chunks below, sampled from the files inside this folder. Rules:
-- Say what the folder is for in one or two sentences, then cover the role of each important file inside it.
+Use ONLY the material below. Cover, in short sections:
+- Why this folder matters: the role it plays in the project - what the code could not do without it.
+- What is inside: the important files and what each one does for that role.
+- How it connects: how the rest of the codebase uses it, citing the referencing files listed below.
+Rules:
 - Cite every claim with [n], the number of the chunk it comes from. Never invent file names or line numbers.
-- Be concise and concrete, friendly to someone seeing this codebase for the first time.
+- Be concise and concrete.
+
+Files in {path}:
+{file_list}
+
+Files elsewhere that reference it:
+{references}
 
 Chunks from {path}:
 {chunks}

@@ -34,6 +34,7 @@ def explain_setup(tmp_path):
         {
             "src/flask/app.py": APP_PY,
             "src/flask/sessions.py": SESSIONS_PY,
+            "run.py": "from src.flask.app import Flask\n",
             "README.md": "# Flask\nA tiny web framework for tests.\n",
         },
     )
@@ -76,6 +77,10 @@ def test_explain_folder_covers_its_files(explain_setup):
     paths = {c["path"] for c in body["citations"]}
     assert "src/flask/app.py" in paths and "src/flask/sessions.py" in paths
     assert "class SecureCookieSession:" in llm.prompts[-1]
+    # folder context: the file list and the referencing files reach the prompt
+    assert "- src/flask/app.py" in llm.prompts[-1]
+    assert "- src/flask/sessions.py" in llm.prompts[-1]
+    assert "run.py" in llm.prompts[-1]
 
 
 def test_explain_unknown_path_declines_without_llm(explain_setup):

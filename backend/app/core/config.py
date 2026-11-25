@@ -94,6 +94,9 @@ class Settings(BaseSettings):
     # when a folder is explained (so one big file cannot crowd out its siblings).
     explain_max_chunks: int = 12
     explain_max_per_file: int = 4
+    # Folder explains also list the folder's files and the files elsewhere that import it.
+    explain_folder_list_files: int = 20
+    explain_folder_max_references: int = 8
     summary_readme_chars: int = 6000
     summary_manifest_chars: int = 2000
     summary_symbol_limit: int = 25

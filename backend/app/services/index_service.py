@@ -170,7 +170,8 @@ class IndexService:
         collection = self._client.get_collection(self._collection_name(full_name), embedding_function=self._ef)
         if prefix:
             data = collection.get(include=["documents", "metadatas"])
-            wanted = path.rstrip("/") + "/"
+            wanted = path.rstrip("/")
+            wanted = wanted + "/" if wanted else ""  # "" matches every path
             rows = [
                 (doc, meta)
                 for doc, meta in zip(data["documents"], data["metadatas"])
