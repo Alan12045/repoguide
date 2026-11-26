@@ -10,6 +10,7 @@
   let panel;
   let explainer;
   let isOpen = false;
+  let beginnerMode = false;
   const summaryCache = new Map(); // repo full name -> GitHub metadata, for this page session
 
   const ensureLauncher = () => (launcher ||= new RepoGuide.Launcher({ onToggle: () => setOpen(!isOpen) }));
@@ -20,11 +21,63 @@
     }));
   const ensurePanel = () => {
     if (!panel) {
-      panel = new RepoGuide.Panel({ onClose: () => setOpen(false), onAsk: askQuestion });
+      panel = new RepoGuide.Panel({
+        onClose: () => setOpen(false),
+        onAsk: askQuestion,
+        onExplain: explainPath,
+        onTab: activateTab,
+        onBeginner: toggleBeginner,
+      });
       panel.mount();
+      RepoGuide.settings.get().then(({ beginnerMode: saved }) => {
+        beginnerMode = saved;
+        panel.setBeginner(saved);
+      });
     }
     return panel;
   };
+
+  function toggleBeginner(on) {
+    beginnerMode = on;
+    RepoGuide.settings.setBeginnerMode(on);
+    ensurePanel().setBeginner(on);
+  }
+
+  // The Map tab: show the cached purpose map, or offer to build one.
+  function activateTab(name) {
+    const p = ensurePanel();
+    p.showTab(name);
+    if (name === "map") {
+      const repo = repoContext.current();
+      if (repo) loadMap(repo);
+    }
+  }
+
+  function loadMap(repo) {
+    const p = ensurePanel();
+    p.map.setChecking();
+    chrome.runtime.sendMessage({ type: config.messages.mapGet, repo: repo.full }, (res) => {
+      if (res?.ok) {
+        p.map.setData(res.data);
+      } else if (res?.status === 404) {
+        p.map.setGenerate(() => generateMap(repo));
+      } else {
+        p.map.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => loadMap(repo));
+      }
+    });
+  }
+
+  function generateMap(repo) {
+    const p = ensurePanel();
+    p.map.setWorking(strings.stages.map);
+    chrome.runtime.sendMessage({ type: config.messages.mapGenerate, repo: repo.full }, (res) => {
+      if (res?.ok) {
+        p.map.setData(res.data);
+      } else {
+        p.map.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => generateMap(repo));
+      }
+    });
+  }
 
   function refreshBackend() {
     chrome.runtime.sendMessage({ type: config.messages.health }, (res) => {
@@ -86,11 +139,12 @@
     const repo = repoContext.current();
     if (!repo) return;
     if (!isOpen) setOpen(true);
+    p.showTab("ask"); // an explain click always lands in the chat thread
     p.chat.setRepoContext(p.chat.repo || { full: repo.full, branch: "main" });
     p.chat.setBusy(true);
     p.chat.addMessage("user", target.kind === "folder" ? strings.explain.userLabelFolder(target.path) : strings.explain.userLabelFile(target.path));
     p.chat.showThinking(strings.stages.explain(target.path));
-    chrome.runtime.sendMessage({ type: config.messages.explain, repo: repo.full, path: target.path, kind: target.kind }, (res) => {
+    chrome.runtime.sendMessage({ type: config.messages.explain, repo: repo.full, path: target.path, kind: target.kind, style: beginnerMode ? "beginner" : "normal" }, (res) => {
       p.chat.setBusy(false);
       if (res?.ok) {
         p.chat.addAnswer(res.data);
@@ -107,7 +161,7 @@
     p.chat.setRepoContext(p.chat.repo || { full: repo.full, branch: "main" });
     p.chat.setBusy(true);
     p.chat.showThinking(strings.stages.ask);
-    chrome.runtime.sendMessage({ type: config.messages.ask, repo: repo.full, question }, (res) => {
+    chrome.runtime.sendMessage({ type: config.messages.ask, repo: repo.full, question, style: beginnerMode ? "beginner" : "normal" }, (res) => {
       p.chat.setBusy(false);
       if (res?.ok) {
         p.chat.addAnswer(res.data);
@@ -126,6 +180,7 @@
     if (msg?.type !== config.messages.progress || !panel) return;
     if (msg.op === "ask") panel.chat.updateStatus(msg.stage);
     if (msg.op === "summary") panel.summary.updateAiStage(msg.stage);
+    if (msg.op === "map") panel.map.updateStage(msg.stage);
   });
 
   function setOpen(open) {

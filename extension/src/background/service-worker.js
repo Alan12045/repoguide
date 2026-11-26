@@ -66,7 +66,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       try {
         await ensureIndexed(backendUrl, msg.repo, githubToken, report);
         report(strings.stages.ask);
-        sendResponse(await backendClient.ask(backendUrl, msg.repo, msg.question));
+        sendResponse(await backendClient.ask(backendUrl, msg.repo, msg.question, msg.style));
       } catch (err) {
         sendResponse({ ok: false, status: err.status, error: String(err.message || err) });
       }
@@ -81,7 +81,31 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       try {
         await ensureIndexed(backendUrl, msg.repo, githubToken, report);
         report(strings.stages.explain(msg.path));
-        sendResponse(await backendClient.explain(backendUrl, msg.repo, msg.path, msg.kind));
+        sendResponse(await backendClient.explain(backendUrl, msg.repo, msg.path, msg.kind, msg.style));
+      } catch (err) {
+        sendResponse({ ok: false, status: err.status, error: String(err.message || err) });
+      }
+    })();
+    return true;
+  }
+
+  if (msg?.type === messages.mapGet) {
+    (async () => {
+      const { backendUrl } = await settings.get();
+      sendResponse(await backendClient.getMap(backendUrl, msg.repo));
+    })();
+    return true;
+  }
+
+  if (msg?.type === messages.mapGenerate) {
+    (async () => {
+      const { backendUrl, githubToken } = await settings.get();
+      const report = reporter(sender, "map");
+      try {
+        report(strings.stages.summaryPrep);
+        await ensureIndexed(backendUrl, msg.repo, githubToken, report);
+        report(strings.stages.map);
+        sendResponse(await backendClient.createMap(backendUrl, msg.repo, msg.style));
       } catch (err) {
         sendResponse({ ok: false, status: err.status, error: String(err.message || err) });
       }

@@ -5,9 +5,16 @@ RepoGuide.settings = (() => {
   const { backend, storageKeys } = RepoGuide.config;
 
   async function get() {
-    const synced = await chrome.storage.sync.get({ [storageKeys.backendUrl]: backend.url });
+    const synced = await chrome.storage.sync.get({
+      [storageKeys.backendUrl]: backend.url,
+      [storageKeys.beginnerMode]: false,
+    });
     const local = await chrome.storage.local.get({ [storageKeys.githubToken]: "" });
-    return { backendUrl: normalizeUrl(synced[storageKeys.backendUrl]), githubToken: local[storageKeys.githubToken] || "" };
+    return {
+      backendUrl: normalizeUrl(synced[storageKeys.backendUrl]),
+      githubToken: local[storageKeys.githubToken] || "",
+      beginnerMode: Boolean(synced[storageKeys.beginnerMode]),
+    };
   }
 
   async function setBackendUrl(url) {
@@ -31,5 +38,10 @@ RepoGuide.settings = (() => {
     return String(url || "").trim().replace(/\/+$/, "");
   }
 
-  return { get, setBackendUrl, setGithubToken, normalizeUrl };
+  async function setBeginnerMode(on) {
+    await chrome.storage.sync.set({ [storageKeys.beginnerMode]: Boolean(on) });
+    return Boolean(on);
+  }
+
+  return { get, setBackendUrl, setGithubToken, setBeginnerMode, normalizeUrl };
 })();

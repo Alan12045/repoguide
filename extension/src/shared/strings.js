@@ -32,11 +32,25 @@ RepoGuide.strings = Object.freeze({
     userLabelFile: (path) => `Explain the file ${path}`,
     userLabelFolder: (path) => `Explain the folder ${path}`,
   },
+  map: {
+    checking: "Reading the repository layout…",
+    emptyTitle: "No purpose map yet",
+    emptyBody: "RepoGuide reads the indexed code and writes one line per main folder: what it is for.",
+    generate: "Build the purpose map",
+    files: (n) => `${n} file${n === 1 ? "" : "s"}`,
+    errorTitle: "Could not build the map",
+    retry: "Retry",
+  },
+  beginner: {
+    label: "Plain language",
+    title: "Answers in plain, beginner-friendly language",
+  },
   chat: {
     emptyTitle: "Ask this repository anything",
     emptyBody:
       "Answers cite the exact file and lines as proof. The first question indexes the repo, which can take a minute; later questions are fast.",
     inputPlaceholder: "Ask about this repository…",
+    inputPlaceholderBeginner: "Ask in plain language…",
     send: "Send question",
     sources: "Sources",
     errorTitle: "Could not answer that",
@@ -49,6 +63,7 @@ RepoGuide.strings = Object.freeze({
     index: "Indexing the code - first time only…",
     ask: "Thinking…",
     explain: (path) => `Explaining ${path}…`,
+    map: "Mapping the folders…",
     summaryPrep: "Reading the repository (clone + index, first time only)…",
     summary: "Writing the summary…",
   }),

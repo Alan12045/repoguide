@@ -1,0 +1,99 @@
+/* Purpose map tab */
+.rg-map {
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.rg-map-empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--rg-muted);
+}
+
+.rg-map-empty .rg-empty-art {
+  color: var(--rg-accent);
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.rg-map-empty .rg-empty-art svg {
+  width: 40px;
+  height: 40px;
+}
+
+.rg-map-empty h2 {
+  font-size: 15px;
+  margin: 0 0 6px;
+  color: var(--rg-fg);
+}
+
+.rg-map-empty p {
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+
+.rg-map-working {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 8px;
+  color: var(--rg-muted);
+  font-size: 13px;
+}
+
+.rg-map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rg-map-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--rg-border);
+  border-radius: 10px;
+  background: var(--rg-bg);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.rg-map-row:hover {
+  border-color: var(--rg-accent);
+  background: var(--rg-accent-soft);
+}
+
+.rg-map-folder {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--rg-fg);
+}
+
+.rg-map-folder svg {
+  width: 15px;
+  height: 15px;
+  color: var(--rg-muted);
+  flex: none;
+}
+
+.rg-map-path {
+  font-weight: 600;
+  font-size: 13px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.rg-map-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--rg-muted);
+}
+
+.rg-map-purpose {
+  font-size: 12.5px;
+  color: var(--rg-muted);
+  line-height: 1.4;
+}

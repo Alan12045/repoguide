@@ -36,18 +36,27 @@ RepoGuide.backendClient = (() => {
 
   const indexStatus = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/index`);
 
-  const ask = (baseUrl, fullName, question) =>
+  const ask = (baseUrl, fullName, question, style) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/ask`, {
       method: "POST",
-      body: { question },
+      body: style && style !== "normal" ? { question, style } : { question },
       timeoutMs: backend.askTimeoutMs,
     });
 
-  const explain = (baseUrl, fullName, path, kind) =>
+  const explain = (baseUrl, fullName, path, kind, style) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/explain`, {
       method: "POST",
-      body: { path, kind },
+      body: style && style !== "normal" ? { path, kind, style } : { path, kind },
       timeoutMs: backend.explainTimeoutMs,
+    });
+
+  const getMap = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/map`);
+
+  const createMap = (baseUrl, fullName, style) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/map`, {
+      method: "POST",
+      body: style && style !== "normal" ? { style } : {},
+      timeoutMs: backend.mapTimeoutMs,
     });
 
   const getSummary = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/summary`);
@@ -55,5 +64,5 @@ RepoGuide.backendClient = (() => {
   const createSummary = (baseUrl, fullName) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/summary`, { method: "POST", timeoutMs: backend.summaryTimeoutMs });
 
-  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getSummary, createSummary };
+  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getMap, createMap, getSummary, createSummary };
 })();

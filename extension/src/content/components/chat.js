@@ -50,6 +50,10 @@ RepoGuide.Chat = class Chat {
     this.repo = repo;
   }
 
+  setBeginner(on) {
+    this.input.placeholder = on ? RepoGuide.strings.chat.inputPlaceholderBeginner : RepoGuide.strings.chat.inputPlaceholder;
+  }
+
   setBusy(busy) {
     this.busy = busy;
     this.input.toggleAttribute("disabled", busy);
