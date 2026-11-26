@@ -111,6 +111,17 @@ def test_ask_returns_answer_with_citations(answers_setup):
     assert "def route(url):" in llm.prompts[-1]
 
 
+def test_ask_prompt_demands_repo_specific_answer(answers_setup):
+    client, llm = answers_setup
+    assert client.post("/repos/pallets/flask/index").status_code == 200
+    res = client.post("/repos/pallets/flask/ask", json={"question": "what is a session"})
+    assert res.status_code == 200
+    prompt = llm.prompts[-1]
+    # the prompt must steer the model away from generic definitions toward this repo's code
+    assert "Stay specific to pallets/flask" in prompt
+    assert "never a general textbook definition" in prompt
+
+
 def test_ask_requires_index(answers_setup):
     client, _ = answers_setup
     assert client.post("/repos/pallets/flask/ask", json={"question": "q"}).status_code == 404
