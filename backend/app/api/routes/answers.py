@@ -1,10 +1,26 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.deps import get_answer_service, get_explain_service, get_index_service, get_repo_service, get_summary_service
-from app.schemas.answers import AnswerResponse, AskRequest, ExplainRequest, ExplainResponse, SummaryResponse
+from app.api.deps import (
+    get_answer_service,
+    get_explain_service,
+    get_index_service,
+    get_map_service,
+    get_repo_service,
+    get_summary_service,
+)
+from app.schemas.answers import (
+    AnswerResponse,
+    AskRequest,
+    ExplainRequest,
+    ExplainResponse,
+    MapRequest,
+    MapResponse,
+    SummaryResponse,
+)
 from app.services.answer_service import AnswerService
 from app.services.explain_service import ExplainService
 from app.services.index_service import IndexService
+from app.services.map_service import MapService
 from app.services.llm_service import LLMError
 from app.services.repo_service import RepoService
 from app.services.summary_service import SummaryService
@@ -25,7 +41,7 @@ async def ask(
     if index.get_status(full_name) is None:
         raise HTTPException(status_code=404, detail=f"'{full_name}' has not been indexed yet")
     try:
-        return await answers.answer(full_name, body.question, body.k)
+        return await answers.answer(full_name, body.question, body.k, body.style)
     except LLMError as err:
         raise HTTPException(status_code=err.status_code, detail=str(err))
 
@@ -43,9 +59,35 @@ async def explain(
     if index.get_status(full_name) is None:
         raise HTTPException(status_code=404, detail=f"'{full_name}' has not been indexed yet")
     try:
-        return await explains.explain(full_name, body.path, body.kind)
+        return await explains.explain(full_name, body.path, body.kind, body.style)
     except LLMError as err:
         raise HTTPException(status_code=err.status_code, detail=str(err))
+
+
+@router.post("/repos/{owner}/{name}/map", response_model=MapResponse)
+async def build_map(
+    owner: str,
+    name: str,
+    body: MapRequest | None = None,
+    maps: MapService = Depends(get_map_service),
+    index: IndexService = Depends(get_index_service),
+) -> MapResponse:
+    """Write one grounded purpose line per top-level folder and cache the map."""
+    full_name = f"{owner}/{name}"
+    if index.get_status(full_name) is None:
+        raise HTTPException(status_code=404, detail=f"'{full_name}' has not been indexed yet")
+    try:
+        return await maps.build(full_name, (body.style if body else "normal"))
+    except LLMError as err:
+        raise HTTPException(status_code=err.status_code, detail=str(err))
+
+
+@router.get("/repos/{owner}/{name}/map", response_model=MapResponse)
+def get_map(owner: str, name: str, maps: MapService = Depends(get_map_service)) -> MapResponse:
+    cached = maps.get_cached(f"{owner}/{name}")
+    if cached is None:
+        raise HTTPException(status_code=404, detail=f"no map yet - POST /repos/{owner}/{name}/map first")
+    return cached
 
 
 @router.post("/repos/{owner}/{name}/summary", response_model=SummaryResponse)

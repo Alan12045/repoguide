@@ -97,6 +97,11 @@ class Settings(BaseSettings):
     # Folder explains also list the folder's files and the files elsewhere that import it.
     explain_folder_list_files: int = 20
     explain_folder_max_references: int = 8
+    # Purpose map: how many top-level folders get a one-line purpose, the chunk sample each
+    # one contributes to the prompt, and how many file names are listed per folder.
+    map_max_folders: int = 12
+    map_sample_per_folder: int = 2
+    map_folder_list_files: int = 8
     summary_readme_chars: int = 6000
     summary_manifest_chars: int = 2000
     summary_symbol_limit: int = 25

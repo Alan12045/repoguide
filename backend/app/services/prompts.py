@@ -80,3 +80,21 @@ EXPLAIN_NOT_INDEXED = (
     "This path has no indexed code to explain - it may be a binary file, a skipped "
     "directory, or something that does not exist in this repository."
 )
+
+# Appended to answer/explain prompts when the user picks plain-language mode.
+BEGINNER_NOTE = """
+Style: explain in plain, everyday language for a complete beginner. Short sentences,
+no jargon - and when a technical term is unavoidable, explain it in a few words the
+first time you use it. Keep the [n] citations exactly as they are.
+"""
+
+MAP_TEMPLATE = """You are RepoGuide. Map the top-level folders of the GitHub repository {repo}.
+
+For EACH folder below, write one short line describing its purpose in the project, grounded in
+the sample chunks and file names shown. Reply with ONLY a JSON array, no markdown fences:
+[{{"path": "<folder>", "purpose": "<one line>"}}]
+Keep every folder's path exactly as given. Do not invent purposes the samples do not support.{style_note}
+
+Folders and samples:
+{folders}
+"""

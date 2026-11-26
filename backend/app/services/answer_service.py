@@ -12,7 +12,7 @@ class AnswerService:
         self._index = index
         self._llm = llm
 
-    async def answer(self, full_name: str, question: str, k: int | None) -> AnswerResponse:
+    async def answer(self, full_name: str, question: str, k: int | None, style: str = "normal") -> AnswerResponse:
         hits, diag = self._index.search_scored(full_name, question, k or self._s.answer_chunk_k)
         if not self._covered(diag):
             # The honesty gate: the question does not match this repo's code or docs well
@@ -39,6 +39,8 @@ class AnswerService:
             for i, h in enumerate(hits)
         )
         prompt = prompts.ANSWER_TEMPLATE.format(repo=full_name, question=question, chunks=chunk_text)
+        if style == "beginner":
+            prompt += prompts.BEGINNER_NOTE
         answer = await self._llm.generate(prompt, max_tokens=self._s.llm_max_answer_tokens)
         citations = [
             Citation(

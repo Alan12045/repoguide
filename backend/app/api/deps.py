@@ -5,6 +5,7 @@ from app.services.explain_service import ExplainService
 from app.services.health_service import HealthService
 from app.services.index_service import IndexService
 from app.services.llm_service import LLMService
+from app.services.map_service import MapService
 from app.services.repo_service import RepoService
 from app.services.summary_service import SummaryService
 
@@ -36,3 +37,7 @@ def get_summary_service(request: Request) -> SummaryService:
 
 def get_explain_service(request: Request) -> ExplainService:
     return request.app.state.explain_service
+
+
+def get_map_service(request: Request) -> MapService:
+    return request.app.state.map_service

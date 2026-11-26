@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, examples=["how are URLs routed to view functions"])
     k: int | None = Field(default=None, ge=1, le=50)
+    # "beginner" rewrites the answer in plain, jargon-free language.
+    style: Literal["normal", "beginner"] = "normal"
 
 
 class Citation(BaseModel):
@@ -43,6 +45,7 @@ class SummaryResponse(BaseModel):
 class ExplainRequest(BaseModel):
     path: str = Field(min_length=1, examples=["src/flask/app.py"])
     kind: Literal["file", "folder"] = "file"
+    style: Literal["normal", "beginner"] = "normal"
 
 
 class ExplainResponse(BaseModel):
@@ -56,3 +59,22 @@ class ExplainResponse(BaseModel):
     # False when the path has no indexed chunks (binary file, skipped directory): the answer
     # is a fixed explanation and the LLM was never asked.
     grounded: bool = True
+
+
+class MapFolder(BaseModel):
+    path: str
+    purpose: str
+    file_count: int
+
+
+class MapResponse(BaseModel):
+    full_name: str
+    folders: list[MapFolder]
+    generated_at: datetime
+    provider: str
+    model: str
+    cached: bool
+
+
+class MapRequest(BaseModel):
+    style: Literal["normal", "beginner"] = "normal"

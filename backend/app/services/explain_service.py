@@ -15,7 +15,7 @@ class ExplainService:
         self._index = index
         self._llm = llm
 
-    async def explain(self, full_name: str, path: str, kind: str) -> ExplainResponse:
+    async def explain(self, full_name: str, path: str, kind: str, style: str = "normal") -> ExplainResponse:
         hits = self._index.chunks_for_path(full_name, path, prefix=(kind == "folder"))
         if not hits:
             # Nothing indexed under this path (binary file, skipped dir, unknown path):
@@ -54,6 +54,8 @@ class ExplainService:
             )
         else:
             prompt = prompts.EXPLAIN_FILE_TEMPLATE.format(repo=full_name, path=path, chunks=chunk_text)
+        if style == "beginner":
+            prompt += prompts.BEGINNER_NOTE
         answer = await self._llm.generate(prompt, max_tokens=self._s.llm_max_answer_tokens)
         citations = [
             Citation(
