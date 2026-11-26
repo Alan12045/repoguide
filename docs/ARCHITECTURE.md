@@ -22,6 +22,7 @@ backend/                   FastAPI service
                            llm: provider-agnostic Gemini/Ollama client, prompts,
                            answers: retrieved chunks -> cited answer + honesty gate,
                            explains: one file/folder -> cited walkthrough,
+                           maps: top-level folders -> one purpose line each,
                            summaries: README/layout -> LLM write-up,
                            keyword: BM25 ranking, fused with vectors via RRF)
   app/main.py              create_app() factory
@@ -55,6 +56,12 @@ docs/
 - The honesty gate refuses to answer when neither half clears its bar (`grounded: false`, no
   LLM call). The keyword bar scores content terms only (stopwords removed) so off-topic
   questions cannot pass on common words. Thresholds are config, calibrated by scripts/eval_retrieval.py.
+- The purpose map (panel Map tab -> POST .../map) samples each top-level folder's chunks
+  (definitions first) and asks the LLM for one JSON line per folder in a single call, with a
+  tolerant line parser as fallback; results cache next to the summaries.
+- A style parameter ("normal"/"beginner") on ask, explain and map appends a plain-language
+  instruction to the prompt; the extension's "Plain language" footer toggle drives it and
+  syncs the choice via chrome.storage.sync.
 - The explain flow (extension Explain buttons -> POST .../explain) reads the path's own chunks
   straight from the collection (exact path for files, prefix for folders), picks definitions
   first with a per-file cap, and uses the same [n] citation contract. A path with no indexed
