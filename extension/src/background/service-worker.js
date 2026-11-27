@@ -113,6 +113,29 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg?.type === messages.similarGet) {
+    (async () => {
+      const { backendUrl } = await settings.get();
+      sendResponse(await backendClient.getSimilar(backendUrl, msg.repo));
+    })();
+    return true;
+  }
+
+  if (msg?.type === messages.similarGenerate) {
+    (async () => {
+      const { backendUrl } = await settings.get();
+      const report = reporter(sender, "similar");
+      try {
+        // Similar works from GitHub metadata alone - no clone or index needed.
+        report(strings.stages.similar);
+        sendResponse(await backendClient.createSimilar(backendUrl, msg.repo, msg.style));
+      } catch (err) {
+        sendResponse({ ok: false, status: err.status, error: String(err.message || err) });
+      }
+    })();
+    return true;
+  }
+
   if (msg?.type === messages.summaryGet) {
     (async () => {
       const { backendUrl } = await settings.get();

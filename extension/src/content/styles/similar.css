@@ -1,0 +1,148 @@
+/* Similar repos tab */
+.rg-similar {
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.rg-similar-empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--rg-muted);
+}
+
+.rg-similar-empty .rg-empty-art {
+  color: var(--rg-accent);
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.rg-similar-empty .rg-empty-art svg {
+  width: 40px;
+  height: 40px;
+}
+
+.rg-similar-empty h2 {
+  font-size: 15px;
+  margin: 0 0 6px;
+  color: var(--rg-fg);
+}
+
+.rg-similar-empty p {
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+
+.rg-similar-working {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 8px;
+  color: var(--rg-muted);
+  font-size: 13px;
+}
+
+.rg-similar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rg-similar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--rg-border);
+  border-radius: 10px;
+  background: var(--rg-bg);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.rg-similar-row:hover {
+  border-color: var(--rg-accent);
+  background: var(--rg-hover);
+}
+
+.rg-similar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rg-similar-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rg-link);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rg-similar-row:hover .rg-similar-name {
+  text-decoration: underline;
+}
+
+.rg-similar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--rg-muted);
+}
+
+.rg-similar-lang::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rg-accent);
+  margin-right: 4px;
+  vertical-align: baseline;
+}
+
+.rg-similar-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.rg-similar-stars svg {
+  width: 12px;
+  height: 12px;
+}
+
+.rg-similar-reason {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--rg-fg);
+}
+
+.rg-similar-match {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rg-accent);
+  background: color-mix(in srgb, var(--rg-accent) 12%, transparent);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.rg-similar-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.rg-similar-topic {
+  font-size: 11px;
+  color: var(--rg-link);
+  background: color-mix(in srgb, var(--rg-link) 10%, transparent);
+  border-radius: 6px;
+  padding: 1px 7px;
+}

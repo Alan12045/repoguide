@@ -51,6 +51,10 @@
       const repo = repoContext.current();
       if (repo) loadMap(repo);
     }
+    if (name === "similar") {
+      const repo = repoContext.current();
+      if (repo) loadSimilar(repo);
+    }
   }
 
   function loadMap(repo) {
@@ -70,11 +74,37 @@
   function generateMap(repo) {
     const p = ensurePanel();
     p.map.setWorking(strings.stages.map);
-    chrome.runtime.sendMessage({ type: config.messages.mapGenerate, repo: repo.full }, (res) => {
+    chrome.runtime.sendMessage({ type: config.messages.mapGenerate, repo: repo.full, style: beginnerMode ? "beginner" : "normal" }, (res) => {
       if (res?.ok) {
         p.map.setData(res.data);
       } else {
         p.map.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => generateMap(repo));
+      }
+    });
+  }
+
+  function loadSimilar(repo) {
+    const p = ensurePanel();
+    p.similar.setChecking();
+    chrome.runtime.sendMessage({ type: config.messages.similarGet, repo: repo.full }, (res) => {
+      if (res?.ok) {
+        p.similar.setData(res.data);
+      } else if (res?.status === 404) {
+        p.similar.setGenerate(() => generateSimilar(repo));
+      } else {
+        p.similar.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => loadSimilar(repo));
+      }
+    });
+  }
+
+  function generateSimilar(repo) {
+    const p = ensurePanel();
+    p.similar.setWorking(strings.stages.similar);
+    chrome.runtime.sendMessage({ type: config.messages.similarGenerate, repo: repo.full, style: beginnerMode ? "beginner" : "normal" }, (res) => {
+      if (res?.ok) {
+        p.similar.setData(res.data);
+      } else {
+        p.similar.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => generateSimilar(repo));
       }
     });
   }

@@ -59,10 +59,19 @@ RepoGuide.backendClient = (() => {
       timeoutMs: backend.mapTimeoutMs,
     });
 
+  const getSimilar = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/similar`);
+
+  const createSimilar = (baseUrl, fullName, style) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/similar`, {
+      method: "POST",
+      body: style && style !== "normal" ? { style } : {},
+      timeoutMs: backend.similarTimeoutMs,
+    });
+
   const getSummary = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/summary`);
 
   const createSummary = (baseUrl, fullName) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/summary`, { method: "POST", timeoutMs: backend.summaryTimeoutMs });
 
-  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getMap, createMap, getSummary, createSummary };
+  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getMap, createMap, getSimilar, createSimilar, getSummary, createSummary };
 })();

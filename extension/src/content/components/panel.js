@@ -11,6 +11,7 @@ RepoGuide.Panel = class Panel {
     this.summary = new RepoGuide.Summary();
     this.chat = new RepoGuide.Chat({ onSend: onAsk });
     this.map = new RepoGuide.PurposeMap({ onExplain });
+    this.similar = new RepoGuide.SimilarRepos();
 
     this.host = dom.el("div", { attrs: { id: config.ui.hostId } });
     this.shadow = this.host.attachShadow({ mode: "open" });
@@ -31,7 +32,7 @@ RepoGuide.Panel = class Panel {
       </div></div>`;
     RepoGuide.styles.applyTo(this.shadow);
     this.refs = Object.fromEntries([...this.shadow.querySelectorAll("[data-ref]")].map((n) => [n.dataset.ref, n]));
-    this.refs.body.append(this.summary.element, this.chat.element, this.map.element);
+    this.refs.body.append(this.summary.element, this.chat.element, this.map.element, this.similar.element);
     this.panel = this.shadow.querySelector(".rg-panel");
     this.refs.close.addEventListener("click", onClose);
     this.activeTab = "ask";
@@ -46,10 +47,10 @@ RepoGuide.Panel = class Panel {
     for (const btn of this.shadow.querySelectorAll(".rg-tab[data-tab]")) {
       btn.setAttribute("aria-selected", String(btn.dataset.tab === name));
     }
-    const onMap = name === "map";
-    this.summary.element.toggleAttribute("hidden", onMap);
-    this.chat.element.toggleAttribute("hidden", onMap);
-    this.map.element.toggleAttribute("hidden", !onMap);
+    this.summary.element.toggleAttribute("hidden", name !== "ask");
+    this.chat.element.toggleAttribute("hidden", name !== "ask");
+    this.map.element.toggleAttribute("hidden", name !== "map");
+    this.similar.element.toggleAttribute("hidden", name !== "similar");
   }
 
   setBeginner(on) {

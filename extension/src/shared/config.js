@@ -12,6 +12,7 @@ RepoGuide.config = Object.freeze({
     askTimeoutMs: 90000,
     explainTimeoutMs: 90000,
     mapTimeoutMs: 120000,
+    similarTimeoutMs: 120000,
     summaryTimeoutMs: 120000,
   }),
   storageKeys: Object.freeze({
@@ -26,6 +27,8 @@ RepoGuide.config = Object.freeze({
     explain: "repoguide:explain",
     mapGet: "repoguide:map-get",
     mapGenerate: "repoguide:map-generate",
+    similarGet: "repoguide:similar-get",
+    similarGenerate: "repoguide:similar-generate",
     summaryGet: "repoguide:summary-get",
     summaryGenerate: "repoguide:summary-generate",
     progress: "repoguide:progress",
@@ -74,6 +77,7 @@ RepoGuide.config = Object.freeze({
       "src/content/styles/summary.css",
       "src/content/styles/chat.css",
       "src/content/styles/map.css",
+      "src/content/styles/similar.css",
     ]),
     // Page-level (injected into GitHub's DOM, not the panel shadow root).
     explainSheet: "src/content/styles/explain.css",
@@ -102,7 +106,7 @@ RepoGuide.config = Object.freeze({
     // Switches for features that arrive in later days. Off means the UI shows a "soon" tab.
     chat: true,
     purposeMap: true,
-    similarRepos: false,
+    similarRepos: true,
     repoSummary: true,
   }),
 });
