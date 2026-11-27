@@ -78,3 +78,21 @@ class MapResponse(BaseModel):
 
 class MapRequest(BaseModel):
     style: Literal["normal", "beginner"] = "normal"
+
+class SimilarRepo(BaseModel):
+    full_name: str
+    description: str = ""
+    stars: int = 0
+    language: str = ""
+    shared_topics: list[str] = []
+    similarity: float = 0.0
+    reason: str = ""
+
+
+class SimilarResponse(BaseModel):
+    full_name: str
+    similar: list[SimilarRepo]
+    generated_at: str
+    provider: str
+    model: str
+    cached: bool = False

@@ -33,6 +33,17 @@ class Settings(BaseSettings):
     clone_depth: int = 1
     clone_timeout_s: int = 300
     github_token: str | None = None  # optional; passed as a git extraheader, never in URLs or logs
+    github_api_base: str = "https://api.github.com"  # metadata + search for the similar-repos feature
+    similar_max_results: int = 8
+    similar_timeout_s: float = 20.0
+    # Ranking blend, per the product rule "similarity = how close the topic and project of
+    # both repos are": topic overlap (Jaccard) + project-purpose similarity (local MiniLM
+    # embedding of descriptions + topics), with a small same-language bonus.
+    # Stars are only the tiebreak.
+    similar_topic_weight: float = 0.45
+    similar_semantic_weight: float = 0.45
+    similar_language_weight: float = 0.10
+
 
     # Parsing and indexing (tree-sitter + Chroma). Extension -> tree-sitter language name.
     chroma_dir: str = "data/chroma"

@@ -7,6 +7,7 @@ from app.services.index_service import IndexService
 from app.services.llm_service import LLMService
 from app.services.map_service import MapService
 from app.services.repo_service import RepoService
+from app.services.similar_service import SimilarService
 from app.services.summary_service import SummaryService
 
 
@@ -41,3 +42,7 @@ def get_explain_service(request: Request) -> ExplainService:
 
 def get_map_service(request: Request) -> MapService:
     return request.app.state.map_service
+
+
+def get_similar_service(request: Request) -> SimilarService:
+    return request.app.state.similar_service

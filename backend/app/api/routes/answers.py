@@ -6,6 +6,7 @@ from app.api.deps import (
     get_index_service,
     get_map_service,
     get_repo_service,
+    get_similar_service,
     get_summary_service,
 )
 from app.schemas.answers import (
@@ -15,12 +16,14 @@ from app.schemas.answers import (
     ExplainResponse,
     MapRequest,
     MapResponse,
+    SimilarResponse,
     SummaryResponse,
 )
 from app.services.answer_service import AnswerService
 from app.services.explain_service import ExplainService
 from app.services.index_service import IndexService
 from app.services.map_service import MapService
+from app.services.similar_service import SimilarError, SimilarService
 from app.services.llm_service import LLMError
 from app.services.repo_service import RepoService
 from app.services.summary_service import SummaryService
@@ -112,4 +115,29 @@ def get_summary(owner: str, name: str, summaries: SummaryService = Depends(get_s
     cached = summaries.get_cached(f"{owner}/{name}")
     if cached is None:
         raise HTTPException(status_code=404, detail=f"no summary yet - POST /repos/{owner}/{name}/summary first")
+    return cached
+
+
+@router.post("/repos/{owner}/{name}/similar", response_model=SimilarResponse)
+async def build_similar(
+    owner: str,
+    name: str,
+    body: MapRequest | None = None,
+    similars: SimilarService = Depends(get_similar_service),
+) -> SimilarResponse:
+    """Find repos related to this one on GitHub and give one grounded reason each is
+    worth a look. No index needed - it works from GitHub metadata alone."""
+    try:
+        return await similars.build(f"{owner}/{name}", (body.style if body else "normal"))
+    except LLMError as err:
+        raise HTTPException(status_code=err.status_code, detail=str(err))
+    except SimilarError as err:
+        raise HTTPException(status_code=err.status_code, detail=str(err))
+
+
+@router.get("/repos/{owner}/{name}/similar", response_model=SimilarResponse)
+def get_similar(owner: str, name: str, similars: SimilarService = Depends(get_similar_service)) -> SimilarResponse:
+    cached = similars.get_cached(f"{owner}/{name}")
+    if cached is None:
+        raise HTTPException(status_code=404, detail=f"no similar repos yet - POST /repos/{owner}/{name}/similar first")
     return cached

@@ -100,3 +100,16 @@ Keep every folder's path exactly as given. Do not invent purposes the samples do
 Folders and samples:
 {folders}
 """
+
+SIMILAR_TEMPLATE = """You are RepoGuide. A developer is looking at the GitHub repository {repo} ({purpose}).
+
+Below are real GitHub repositories that share topics or a language with it. For EACH one, write
+one short line telling THIS developer why it is worth a look - grounded only in the metadata shown
+(what it does, its shared topics, its standing). Be concrete: say what they would learn or reuse,
+not "it is popular". Reply with ONLY a JSON array, no markdown fences:
+[{{"full_name": "<owner/name>", "reason": "<one line>"}}]
+Keep every full_name exactly as given. Do not invent features the metadata does not show.{style_note}
+
+Repositories:
+{candidates}
+"""
