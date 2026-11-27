@@ -23,6 +23,9 @@ backend/                   FastAPI service
                            answers: retrieved chunks -> cited answer + honesty gate,
                            explains: one file/folder -> cited walkthrough,
                            maps: top-level folders -> one purpose line each,
+                           similar: GitHub topic/language search -> projects
+                           ranked by topic and project closeness, each with a
+                           grounded reason,
                            summaries: README/layout -> LLM write-up,
                            keyword: BM25 ranking, fused with vectors via RRF)
   app/main.py              create_app() factory
@@ -59,9 +62,17 @@ docs/
 - The purpose map (panel Map tab -> POST .../map) samples each top-level folder's chunks
   (definitions first) and asks the LLM for one JSON line per folder in a single call, with a
   tolerant line parser as fallback; results cache next to the summaries.
-- A style parameter ("normal"/"beginner") on ask, explain and map appends a plain-language
-  instruction to the prompt; the extension's "Plain language" footer toggle drives it and
-  syncs the choice via chrome.storage.sync.
+- The similar-repos flow (panel Similar tab -> POST .../similar) fetches the repo's topics
+  and language from the GitHub API, searches once per meaningful topic (skipping topics that
+  name the repo, its owner or its language - those match tutorials ABOUT the repo, not
+  projects LIKE it), ranks by topic and project closeness (a config-weighted blend of
+  topic overlap and MiniLM project-purpose similarity, stars only as tiebreak), and asks
+  the LLM for one grounded worth-a-look line per project; the repo's own description is
+  the fallback reason. A bare language search only rescues a sparse topic search.
+  Results cache on disk.
+- A style parameter ("normal"/"beginner") on ask, explain, map and similar appends a
+  plain-language instruction to the prompt; the extension's "Plain language" footer toggle
+  drives it and syncs the choice via chrome.storage.sync.
 - The explain flow (extension Explain buttons -> POST .../explain) reads the path's own chunks
   straight from the collection (exact path for files, prefix for folders), picks definitions
   first with a per-file cap, and uses the same [n] citation contract. A path with no indexed
