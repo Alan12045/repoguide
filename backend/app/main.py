@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.services.answer_service import AnswerService
+from app.services.embedding import LazyDefaultEmbedding
 from app.services.explain_service import ExplainService
 from app.services.health_service import HealthService
 from app.services.index_service import IndexService
@@ -12,6 +13,7 @@ from app.services.map_service import MapService
 from app.services.similar_service import SimilarService
 from app.services.parser_service import ParserService
 from app.services.repo_service import RepoService
+from app.services.rerank_service import RerankService
 from app.services.summary_service import SummaryService
 
 
@@ -35,12 +37,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.health_service = HealthService(settings)
     app.state.repo_service = RepoService(settings)
     app.state.parser_service = ParserService(settings)
-    app.state.index_service = IndexService(settings, app.state.parser_service)
+    app.state.rerank_service = RerankService(settings)
+    app.state.embedding = LazyDefaultEmbedding()  # one MiniLM load shared by every service
+    app.state.index_service = IndexService(
+        settings, app.state.parser_service, embedding_function=app.state.embedding, reranker=app.state.rerank_service
+    )
     app.state.llm_service = LLMService(settings)
     app.state.answer_service = AnswerService(settings, app.state.index_service, app.state.llm_service)
     app.state.explain_service = ExplainService(settings, app.state.index_service, app.state.llm_service)
     app.state.map_service = MapService(settings, app.state.index_service, app.state.llm_service)
-    app.state.similar_service = SimilarService(settings, app.state.llm_service)
+    app.state.similar_service = SimilarService(settings, app.state.llm_service, embedding_function=app.state.embedding)
     app.state.summary_service = SummaryService(
         settings, app.state.repo_service, app.state.index_service, app.state.llm_service
     )

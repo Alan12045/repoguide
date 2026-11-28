@@ -45,6 +45,16 @@ class Settings(BaseSettings):
     similar_language_weight: float = 0.10
 
 
+    # Optional cross-encoder reranker (FlashRank, local ONNX, no key) over the top
+    # hybrid candidates. Missing package/model degrades to plain hybrid retrieval.
+    rerank_enabled: bool = True
+    rerank_model: str = "ms-marco-MiniLM-L-12-v2"
+    rerank_candidates: int = 20
+    rerank_passage_chars: int = 1200
+    # Final candidate score blends the reranker with the fused vector+BM25 rank (normalized),
+    # so neither signal alone can tank a good chunk. 0.5-0.6 measured best on the eval set.
+    rerank_blend_weight: float = 0.6
+
     # Parsing and indexing (tree-sitter + Chroma). Extension -> tree-sitter language name.
     chroma_dir: str = "data/chroma"
     index_extensions: dict[str, str] = {

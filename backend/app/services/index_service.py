@@ -17,11 +17,12 @@ class IndexService:
     """One Chroma collection per repo. The embedding function is injectable so tests never
     download a model; production uses Chroma's default local MiniLM (no API key needed)."""
 
-    def __init__(self, settings: Settings, parser: ParserService, embedding_function=None) -> None:
+    def __init__(self, settings: Settings, parser: ParserService, embedding_function=None, reranker=None) -> None:
         self._s = settings
         self._parser = parser
         self._client = chromadb.PersistentClient(path=settings.chroma_dir)
         self._ef = embedding_function
+        self._reranker = reranker  # optional RerankService; None or unavailable = plain hybrid
         self._status_path = Path(settings.chroma_dir) / "status.json"
         # BM25 index per repo, rebuilt lazily and invalidated when the collection changes.
         self._bm25_cache: dict[str, tuple[int, BM25, list[str], dict[str, tuple[str, dict]]]] = {}
@@ -137,6 +138,18 @@ class IndexService:
             entry["origin"].add("keyword")
 
         ordered = sorted(fused.values(), key=lambda e: e["rrf"], reverse=True)
+        if self._reranker and self._reranker.available and ordered:
+            # Cross-encoder pass over the top candidates: recall came from vector+BM25,
+            # precision now comes from the reranker - blended with the fused rank so neither
+            # signal alone can bury a good chunk. The diversity cap still applies after.
+            head = ordered[: s.rerank_candidates]
+            max_rrf = head[0]["rrf"] or 1.0
+            self._reranker.rerank(query, [e["hit"] for e in head])
+            w = s.rerank_blend_weight
+            for entry in head:
+                entry["rrf"] = (1 - w) * (entry["rrf"] / max_rrf) + w * entry["hit"].score
+                entry["origin"].add("rerank")
+            ordered = sorted(head, key=lambda e: e["rrf"], reverse=True) + ordered[s.rerank_candidates :]
         per_file: Counter = Counter()
         hits = []
         for entry in ordered:

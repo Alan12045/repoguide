@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.core.config import Settings
 from app.services.index_service import IndexService
 from app.services.parser_service import ParserService
+from app.services.rerank_service import RerankService
 
 REPO = os.environ.get("EVAL_REPO", "pallets/flask")
 TOP_K = 5
@@ -39,8 +40,9 @@ OFF_TOPIC = [
 ]
 
 
-def run(index: IndexService, hybrid: bool) -> tuple[int, list[tuple[str, bool, str]]]:
+def run(index: IndexService, hybrid: bool, rerank: bool = False) -> tuple[int, list[tuple[str, bool, str]]]:
     index._s.search_hybrid = hybrid
+    index._s.rerank_enabled = rerank
     rows = []
     hits_n = 0
     for question, expected in QA_SET:
@@ -57,14 +59,31 @@ def main() -> None:
     if index.get_status(REPO) is None:
         sys.exit(f"{REPO} is not indexed - clone and index it first")
 
+    # The reranker shares settings: each run() toggles rerank_enabled for its own pass.
+    reranker = RerankService(settings)
+    index._reranker = reranker
     vec_n, vec_rows = run(index, hybrid=False)
     hyb_n, hyb_rows = run(index, hybrid=True)
 
+    # Third pass with the reranker when it is installed; the same candidates, re-ordered.
+    settings.rerank_enabled = True
+    rr_n, rr_rows = (None, None)
+    if reranker.available:
+        rr_n, rr_rows = run(index, hybrid=True, rerank=True)
+    else:
+        print("(reranker not available - install flashrank to measure the reranked pass)")
+
     print(f"repo: {REPO}   top-{TOP_K}   questions: {len(QA_SET)}\n")
-    print(f"{'question':52} {'vector':6} {'hybrid':6}  hybrid top hit")
-    for (q, ok_v, _), (_, ok_h, where) in zip(vec_rows, hyb_rows):
-        print(f"{q[:52]:52} {'HIT' if ok_v else 'miss':6} {'HIT' if ok_h else 'miss':6}  {where}")
-    print(f"\nhit@{TOP_K}:  vector-only {vec_n}/{len(QA_SET)}   hybrid {hyb_n}/{len(QA_SET)}")
+    header_r = f" {'rerank':6}" if rr_rows else ""
+    print(f"{'question':52} {'vector':6} {'hybrid':6}{header_r}  top hit")
+    rows = zip(vec_rows, hyb_rows, rr_rows) if rr_rows else ((v, h, None) for v, h in zip(vec_rows, hyb_rows))
+    for (q, ok_v, _), (_, ok_h, where), rr in rows:
+        cell_r = f" {'HIT' if rr[1] else 'miss':6}" if rr else ""
+        print(f"{q[:52]:52} {'HIT' if ok_v else 'miss':6} {'HIT' if ok_h else 'miss':6}{cell_r}  {where}")
+    line = f"\nhit@{TOP_K}:  vector-only {vec_n}/{len(QA_SET)}   hybrid {hyb_n}/{len(QA_SET)}"
+    if rr_n is not None:
+        line += f"   hybrid+rerank {rr_n}/{len(QA_SET)}"
+    print(line)
 
     print("\nhonesty-gate signals (off-topic questions should stay below the bars):")
     for question in OFF_TOPIC:
