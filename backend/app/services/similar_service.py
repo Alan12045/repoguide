@@ -2,6 +2,7 @@
 each is worth a look. Metadata and search go through an injectable client so tests
 never touch the network (same pattern as the git runner); the embedding function is
 injectable too, so tests never download a model."""
+import asyncio
 import json
 import math
 import re
@@ -182,10 +183,10 @@ class SimilarService:
 
     def _embed(self, texts: list[str]) -> list[list[float]]:
         if self._ef is None:
-            # Chroma's default local MiniLM - no API key, already used by the indexer.
-            from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+            # Standalone use without the app's shared model (main.py injects the shared one).
+            from app.services.embedding import LazyDefaultEmbedding
 
-            self._ef = DefaultEmbeddingFunction()
+            self._ef = LazyDefaultEmbedding()
         return [[float(x) for x in (v.tolist() if hasattr(v, "tolist") else v)] for v in self._ef(texts)]
 
     async def _find(self, full_name: str, topics: list[str], language: str) -> list[dict]:
@@ -205,8 +206,10 @@ class SimilarService:
             queries.append(f"language:{language}")
 
         merged: dict[str, dict] = {}
-        for query in queries or ["stars:>1000"]:
-            for cand in await self._search(query, want + 5):
+        # The per-topic searches are independent: run them concurrently.
+        batches = await asyncio.gather(*(self._search(query, want + 5) for query in queries or ["stars:>1000"]))
+        for found in batches:
+            for cand in found:
                 key = cand["full_name"].lower()
                 if key != full_name.lower() and key not in merged:
                     merged[key] = cand
