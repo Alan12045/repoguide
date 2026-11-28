@@ -26,6 +26,7 @@ backend/                   FastAPI service
                            similar: GitHub topic/language search -> projects
                            ranked by topic and project closeness, each with a
                            grounded reason,
+                           reranker: local cross-encoder re-scores top candidates
                            summaries: README/layout -> LLM write-up,
                            keyword: BM25 ranking, fused with vectors via RRF)
   app/main.py              create_app() factory
@@ -62,6 +63,14 @@ docs/
 - The purpose map (panel Map tab -> POST .../map) samples each top-level folder's chunks
   (definitions first) and asks the LLM for one JSON line per folder in a single call, with a
   tolerant line parser as fallback; results cache next to the summaries.
+- The retrieval pipeline ends in a rerank: vector+BM25 reciprocal rank fusion gathers
+  candidates, then a local FlashRank cross-encoder re-scores the top 20; the final order
+  blends reranker score with the normalized fused rank (0.6/0.4), and a per-file
+  diversity cap keeps one file from flooding the results. The reranker is optional -
+  no package or no model means plain hybrid. scripts/eval_retrieval.py measures all
+  three passes (vector / hybrid / hybrid+rerank).
+- One shared lazy MiniLM embedding instance (app.state.embedding) serves the indexer and
+  the similar-ranker; the similar flow's per-topic GitHub searches run concurrently.
 - The similar-repos flow (panel Similar tab -> POST .../similar) fetches the repo's topics
   and language from the GitHub API, searches once per meaningful topic (skipping topics that
   name the repo, its owner or its language - those match tutorials ABOUT the repo, not
