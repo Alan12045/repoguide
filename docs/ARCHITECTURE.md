@@ -10,7 +10,8 @@ extension/                 Chrome extension (Manifest V3, classic scripts, globa
                            github-client.js (repo metadata, token-aware), markdown.js (safe LLM output rendering),
                            repo-context.js
     background/            service-worker.js (health checks, GitHub API calls, message routing)
-    content/               main.js (entry), components/ (launcher, panel, summary, chat, icons),
+    content/               main.js (entry), components/ (launcher, panel, summary, chat with
+                           answers, explains and impact cards, icons),
                            styles/ (tokens, launcher, panel, summary, chat)
     popup/                 toolbar popup
 backend/                   FastAPI service
@@ -23,6 +24,9 @@ backend/                   FastAPI service
                            answers: retrieved chunks -> cited answer + honesty gate,
                            explains: one file/folder -> cited walkthrough,
                            maps: top-level folders -> one purpose line each,
+                           impact: repo import graph (Python modules, relative JS/TS,
+                           hint lines for other compiled languages) -> one file's uses,
+                           dependents and breadth-first blast radius, LLM-summarized,
                            similar: GitHub topic/language search -> projects
                            ranked by topic and project closeness, each with a
                            grounded reason,
@@ -54,6 +58,10 @@ docs/
   inject a fake. LLM failures map to HTTP by exception class (502 upstream, 503 unconfigured).
 - Answers ground on retrieved chunks and cite with [n] markers; summaries ground on README, manifest,
   top-level layout and sampled symbols, and are cached as JSON next to the Chroma data.
+- Impact graphs read file text from the local clone, not from tree-sitter chunks: chunks hold
+  symbol bodies only and drop module-level import lines. The indexed file set still decides
+  which files count, so skip rules and binary exclusions apply. Docs and prose never count
+  as dependencies.
 - Retrieval is hybrid: vector candidates and BM25 keyword candidates fused by reciprocal rank,
   capped per file for diversity. Keyword tokenization splits snake_case and camelCase so
   identifier queries match natural language.
