@@ -75,3 +75,13 @@
 .rg-impact-file:hover { background: var(--rg-surface-2); text-decoration: underline; }
 .rg-impact-empty { font-size: 12px; color: var(--rg-muted); }
 .rg-impact-blast { margin-top: 10px; border-top: 1px solid var(--rg-border); padding-top: 8px; }
+
+/* Impact card: Technical / Plain English style toggle and re-wording state */
+.rg-impact-head { justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
+.rg-impact-styles { flex: none; display: inline-flex; border: 1px solid var(--rg-border); border-radius: 999px; overflow: hidden; }
+.rg-impact-style { border: 0; background: var(--rg-surface); color: var(--rg-muted); font: inherit; font-size: 11px; font-weight: 600; padding: 3px 10px; cursor: pointer; transition: background .15s, color .15s; }
+.rg-impact-style + .rg-impact-style { border-left: 1px solid var(--rg-border); }
+.rg-impact-style:hover:not(.rg-impact-style-on) { background: var(--rg-surface-2); color: var(--rg-text); }
+.rg-impact-style-on { background: var(--rg-accent); color: var(--rg-on-accent); cursor: default; }
+.rg-impact-style:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: -2px; }
+.rg-impact-busy { opacity: .55; pointer-events: none; transition: opacity .15s; }

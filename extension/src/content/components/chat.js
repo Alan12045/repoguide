@@ -162,12 +162,15 @@ RepoGuide.Chat = class Chat {
     this.thread.scrollTop = this.thread.scrollHeight;
   }
 
-  // The impact card: plain-language summary, then Used by / Uses lists linking to GitHub,
-  // and the blast radius - how far a change here ripples.
-  addImpact({ path, uses, used_by, blast_radius, blast_sample, summary }) {
+  // The impact card: plain-language summary with a Technical/Plain English toggle,
+  // then Used by / Uses lists linking to GitHub, and the blast radius - how far a
+  // change or removal here ripples through the project. Toggling the style re-asks
+  // the backend and updates this card in place.
+  addImpact(data, onToggleStyle) {
     this.clearThinking();
     this.empty.remove();
     const { dom, strings, markdown, config } = RepoGuide;
+    this.impactPath = data.path;
     const fileUrl = (p) => `${config.github.webUrl}/${this.repo.full}/blob/${this.repo.branch}/${p}`;
     const fileList = (files, emptyText) =>
       files.length
@@ -176,32 +179,70 @@ RepoGuide.Chat = class Chat {
           ) })
         : dom.el("div", { className: "rg-impact-empty", text: emptyText });
 
+    this.impactSummary = dom.el("div", { className: "rg-answer rg-impact-summary", html: markdown.render(data.summary) });
+
+    const styleBtn = (style, label) => {
+      const b = dom.el("button", {
+        className: "rg-impact-style" + (data.style === style ? " rg-impact-style-on" : ""),
+        attrs: { type: "button", "aria-pressed": data.style === style ? "true" : "false" },
+        text: label,
+      });
+      b.addEventListener("click", () => {
+        if (b.classList.contains("rg-impact-style-on") || this.impactBusy) return;
+        onToggleStyle(style);
+      });
+      return b;
+    };
+    this.impactToggle = dom.el("div", { className: "rg-impact-styles", attrs: { role: "group" }, children: [
+      styleBtn("normal", strings.impact.technical),
+      styleBtn("beginner", strings.impact.plain),
+    ] });
+
     const children = [
       dom.el("div", { className: "rg-impact-head", children: [
-        dom.el("span", { className: "rg-impact-title", text: strings.impact.userLabel(path) }),
+        dom.el("span", { className: "rg-impact-title", attrs: { title: data.path }, text: strings.impact.title(data.path) }),
+        this.impactToggle,
       ] }),
-      dom.el("div", { className: "rg-answer rg-impact-summary", html: markdown.render(summary) }),
+      this.impactSummary,
       dom.el("div", { className: "rg-impact-grid", children: [
         dom.el("div", { className: "rg-impact-col", children: [
-          dom.el("div", { className: "rg-impact-label", text: strings.impact.usedBy }),
-          fileList(used_by, strings.impact.nothingUsesIt),
+          dom.el("div", { className: "rg-impact-label", text: strings.impact.usedBy(data.used_by.length) }),
+          fileList(data.used_by, strings.impact.nothingUsesIt),
         ] }),
         dom.el("div", { className: "rg-impact-col", children: [
-          dom.el("div", { className: "rg-impact-label", text: strings.impact.uses }),
-          fileList(uses, strings.impact.usesNothing),
+          dom.el("div", { className: "rg-impact-label", text: strings.impact.uses(data.uses.length) }),
+          fileList(data.uses, strings.impact.usesNothing),
         ] }),
       ] }),
     ];
-    if (blast_radius > 0) {
+    if (data.blast_radius > 0) {
       children.push(dom.el("div", { className: "rg-impact-blast", children: [
-        dom.el("div", { className: "rg-impact-label", text: strings.impact.blast(blast_radius) }),
-        fileList(blast_sample, ""),
+        dom.el("div", { className: "rg-impact-label", text: strings.impact.blast(data.blast_radius) }),
+        fileList(data.blast_sample, ""),
       ] }));
     }
 
-    const bubble = dom.el("div", { className: "rg-msg rg-msg-assistant rg-impact", children });
-    this.thread.appendChild(bubble);
+    this.impactCard = dom.el("div", { className: "rg-msg rg-msg-assistant rg-impact", children });
+    this.thread.appendChild(this.impactCard);
     this.thread.scrollTop = this.thread.scrollHeight;
+  }
+
+  // Same file, new wording: swap the summary text and toggle state without a new card.
+  updateImpact(data) {
+    if (!this.impactCard) return;
+    this.impactSummary.innerHTML = RepoGuide.markdown.render(data.summary);
+    for (const b of this.impactToggle.querySelectorAll(".rg-impact-style")) {
+      const on = (b.textContent === RepoGuide.strings.impact.plain) === (data.style === "beginner");
+      b.classList.toggle("rg-impact-style-on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    this.setImpactBusy(false);
+    this.impactCard.scrollIntoView({ block: "nearest" });
+  }
+
+  setImpactBusy(busy) {
+    this.impactBusy = busy;
+    this.impactCard?.classList.toggle("rg-impact-busy", busy);
   }
 
   addError(text, onRetry) {

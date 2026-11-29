@@ -139,7 +139,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === messages.impactGet) {
     (async () => {
       const { backendUrl } = await settings.get();
-      sendResponse(await backendClient.getImpact(backendUrl, msg.repo, msg.path));
+      sendResponse(await backendClient.getImpact(backendUrl, msg.repo, msg.path, msg.style));
     })();
     return true;
   }

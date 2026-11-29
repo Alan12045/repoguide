@@ -68,8 +68,8 @@ RepoGuide.backendClient = (() => {
       timeoutMs: backend.similarTimeoutMs,
     });
 
-  const getImpact = (baseUrl, fullName, path) =>
-    call(baseUrl, `${backend.reposPath}/${fullName}/impact?path=${encodeURIComponent(path)}`);
+  const getImpact = (baseUrl, fullName, path, style) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/impact?path=${encodeURIComponent(path)}&style=${encodeURIComponent(style || "normal")}`);
 
   const createImpact = (baseUrl, fullName, path, style) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/impact`, {

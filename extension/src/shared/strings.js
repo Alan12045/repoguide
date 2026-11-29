@@ -35,8 +35,11 @@ RepoGuide.strings = Object.freeze({
   impact: {
     chipLabel: "What breaks if this changes?",
     userLabel: (path) => `Impact of changing ${path}`,
-    usedBy: "Used by",
-    uses: "Uses",
+    title: (path) => `Impact: ${path.split("/").pop()}`,
+    technical: "Technical",
+    plain: "Plain English",
+    usedBy: (n) => `Used by (${n})`,
+    uses: (n) => `Uses (${n})`,
     nothingUsesIt: "Nothing in this repository imports it.",
     usesNothing: "It imports nothing from this repository.",
     blast: (n) => n === 1 ? "Ripples out to 1 more file" : `Ripples out to ${n} more files`,

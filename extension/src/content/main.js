@@ -188,28 +188,47 @@
   }
 
   // The impact view: serve the cached card when the backend has one, otherwise trace it.
-  function showImpact(path) {
+  // style is "normal" (technical) or "beginner" (plain English); toggling it on the card
+  // re-enters here and updates the same card in place.
+  function showImpact(path, style) {
     const p = ensurePanel();
     const repo = repoContext.current();
     if (!repo) return;
-    p.chat.setBusy(true);
-    p.chat.showThinking(strings.stages.impact(path));
-    chrome.runtime.sendMessage({ type: config.messages.impactGet, repo: repo.full, path }, (res) => {
+    const wantStyle = style || (beginnerMode ? "beginner" : "normal");
+    const sameCard = p.chat.impactPath === path && p.chat.impactCard;
+    if (sameCard) {
+      p.chat.setImpactBusy(true);
+    } else {
+      p.chat.setBusy(true);
+      p.chat.showThinking(strings.stages.impact(path));
+    }
+    const render = (data) => {
+      if (sameCard) {
+        p.chat.updateImpact(data);
+      } else {
+        p.chat.addImpact(data, (newStyle) => showImpact(path, newStyle));
+      }
+    };
+    const fail = (err) => {
+      p.chat.setImpactBusy(false);
+      p.chat.setBusy(false);
+      p.chat.addError(err || strings.chat.offline, () => showImpact(path, wantStyle));
+    };
+    chrome.runtime.sendMessage({ type: config.messages.impactGet, repo: repo.full, path, style: wantStyle }, (res) => {
       if (res?.ok) {
         p.chat.setBusy(false);
-        p.chat.addImpact(res.data);
+        render(res.data);
       } else if (res?.status === 404) {
-        chrome.runtime.sendMessage({ type: config.messages.impactGenerate, repo: repo.full, path, style: beginnerMode ? "beginner" : "normal" }, (gen) => {
+        chrome.runtime.sendMessage({ type: config.messages.impactGenerate, repo: repo.full, path, style: wantStyle }, (gen) => {
           p.chat.setBusy(false);
           if (gen?.ok) {
-            p.chat.addImpact(gen.data);
+            render(gen.data);
           } else {
-            p.chat.addError(gen?.error || chrome.runtime.lastError?.message || strings.chat.offline, () => showImpact(path));
+            fail(gen?.error || chrome.runtime.lastError?.message);
           }
         });
       } else {
-        p.chat.setBusy(false);
-        p.chat.addError(res?.error || chrome.runtime.lastError?.message || strings.chat.offline, () => showImpact(path));
+        fail(res?.error || chrome.runtime.lastError?.message);
       }
     });
   }
