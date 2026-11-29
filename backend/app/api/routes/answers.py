@@ -120,8 +120,10 @@ async def build_impact(
 
 
 @router.get("/repos/{owner}/{name}/impact", response_model=ImpactResponse)
-def get_impact(owner: str, name: str, path: str, impacts: ImpactService = Depends(get_impact_service)) -> ImpactResponse:
-    cached = impacts.get_cached(f"{owner}/{name}", path)
+def get_impact(
+    owner: str, name: str, path: str, style: str = "normal", impacts: ImpactService = Depends(get_impact_service)
+) -> ImpactResponse:
+    cached = impacts.get_cached(f"{owner}/{name}", path, style)
     if cached is None:
         raise HTTPException(status_code=404, detail=f"no impact yet for '{path}' - POST /repos/{owner}/{name}/impact first")
     return cached

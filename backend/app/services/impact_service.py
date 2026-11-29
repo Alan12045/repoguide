@@ -51,6 +51,7 @@ class ImpactService:
                 blast_radius=0,
                 blast_sample=[],
                 summary=prompts.EXPLAIN_NOT_INDEXED,
+                style=style,
                 generated_at=datetime.now(timezone.utc),
                 provider=self._llm.provider,
                 model=self._llm.model,
@@ -61,6 +62,8 @@ class ImpactService:
         blast = self._blast_radius(graph, path)
         blast_sample = sorted(blast)[: self._s.impact_blast_sample]
         summary = await self._summarize(full_name, path, uses, used_by, len(blast), style)
+        if style not in ("normal", "beginner"):
+            style = "normal"
 
         record = {
             "full_name": full_name,
@@ -70,17 +73,18 @@ class ImpactService:
             "blast_radius": len(blast),
             "blast_sample": blast_sample,
             "summary": summary,
+            "style": style,
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "provider": self._llm.provider,
             "model": self._llm.model,
         }
         cache = self._read_all()
-        cache[f"{full_name}::{path}"] = record
+        cache[f"{full_name}::{path}::{style}"] = record
         self._write_all(cache)
         return ImpactResponse(**record, cached=False)
 
-    def get_cached(self, full_name: str, path: str) -> ImpactResponse | None:
-        record = self._read_all().get(f"{full_name}::{path.strip('/')}")
+    def get_cached(self, full_name: str, path: str, style: str = "normal") -> ImpactResponse | None:
+        record = self._read_all().get(f"{full_name}::{path.strip('/')}::{style}")
         if not record:
             return None
         return ImpactResponse(
@@ -91,6 +95,7 @@ class ImpactService:
             blast_radius=record["blast_radius"],
             blast_sample=record["blast_sample"],
             summary=record["summary"],
+            style=record.get("style", "normal"),
             generated_at=record["generated_at"],
             provider=record["provider"],
             model=record["model"],

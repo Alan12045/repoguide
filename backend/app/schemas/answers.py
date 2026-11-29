@@ -114,6 +114,7 @@ class ImpactResponse(BaseModel):
     blast_radius: int
     blast_sample: list[str]
     summary: str
+    style: str = "normal"
     generated_at: datetime
     provider: str
     model: str

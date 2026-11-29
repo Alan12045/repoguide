@@ -163,5 +163,19 @@ def test_impact_requires_index(tmp_path):
 
 def test_beginner_style_reaches_the_prompt(impact_setup):
     client, llm = impact_setup
-    client.post("/repos/pallets/flask/impact", json={"path": "src/flask/helpers.py", "style": "beginner"})
+    res = client.post("/repos/pallets/flask/impact", json={"path": "src/flask/helpers.py", "style": "beginner"})
     assert "plain, everyday language" in llm.prompts[-1]
+    assert res.json()["style"] == "beginner"
+
+
+def test_both_styles_cache_separately(impact_setup):
+    client, llm = impact_setup
+    client.post("/repos/pallets/flask/impact", json={"path": "src/flask/helpers.py"})
+    client.post("/repos/pallets/flask/impact", json={"path": "src/flask/helpers.py", "style": "beginner"})
+    # the graph lists are identical across styles; only the wording differs
+    normal = client.get("/repos/pallets/flask/impact", params={"path": "src/flask/helpers.py"}).json()
+    plain = client.get("/repos/pallets/flask/impact", params={"path": "src/flask/helpers.py", "style": "beginner"}).json()
+    assert normal["cached"] is True and normal["style"] == "normal"
+    assert plain["cached"] is True and plain["style"] == "beginner"
+    assert normal["used_by"] == plain["used_by"]
+    assert normal["blast_radius"] == plain["blast_radius"]
