@@ -13,6 +13,7 @@ RepoGuide.config = Object.freeze({
     explainTimeoutMs: 90000,
     mapTimeoutMs: 120000,
     similarTimeoutMs: 120000,
+    impactTimeoutMs: 120000,
     summaryTimeoutMs: 120000,
   }),
   storageKeys: Object.freeze({
@@ -30,6 +31,8 @@ RepoGuide.config = Object.freeze({
     similarGet: "repoguide:similar-get",
     similarGenerate: "repoguide:similar-generate",
     summaryGet: "repoguide:summary-get",
+    impactGet: "repoguide:impact-get",
+    impactGenerate: "repoguide:impact-generate",
     summaryGenerate: "repoguide:summary-generate",
     progress: "repoguide:progress",
   }),

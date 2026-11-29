@@ -178,8 +178,38 @@
       p.chat.setBusy(false);
       if (res?.ok) {
         p.chat.addAnswer(res.data);
+        if (target.kind === "file") {
+          p.chat.addImpactPrompt(target.path, () => showImpact(target.path));
+        }
       } else {
         p.chat.addError(res?.error || chrome.runtime.lastError?.message || strings.chat.offline, () => explainPath(target));
+      }
+    });
+  }
+
+  // The impact view: serve the cached card when the backend has one, otherwise trace it.
+  function showImpact(path) {
+    const p = ensurePanel();
+    const repo = repoContext.current();
+    if (!repo) return;
+    p.chat.setBusy(true);
+    p.chat.showThinking(strings.stages.impact(path));
+    chrome.runtime.sendMessage({ type: config.messages.impactGet, repo: repo.full, path }, (res) => {
+      if (res?.ok) {
+        p.chat.setBusy(false);
+        p.chat.addImpact(res.data);
+      } else if (res?.status === 404) {
+        chrome.runtime.sendMessage({ type: config.messages.impactGenerate, repo: repo.full, path, style: beginnerMode ? "beginner" : "normal" }, (gen) => {
+          p.chat.setBusy(false);
+          if (gen?.ok) {
+            p.chat.addImpact(gen.data);
+          } else {
+            p.chat.addError(gen?.error || chrome.runtime.lastError?.message || strings.chat.offline, () => showImpact(path));
+          }
+        });
+      } else {
+        p.chat.setBusy(false);
+        p.chat.addError(res?.error || chrome.runtime.lastError?.message || strings.chat.offline, () => showImpact(path));
       }
     });
   }

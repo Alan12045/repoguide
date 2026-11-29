@@ -146,6 +146,64 @@ RepoGuide.Chat = class Chat {
     this.thread.scrollTop = this.thread.scrollHeight;
   }
 
+  // After a file explain: a small action chip offering the impact view for that file.
+  addImpactPrompt(path, onShow) {
+    const { strings, dom, icons } = RepoGuide;
+    const chip = dom.el("button", { className: "rg-impact-chip", attrs: { type: "button" }, children: [
+      dom.el("span", { className: "rg-impact-chip-icon", html: icons.impact }),
+      dom.el("span", { text: strings.impact.chipLabel }),
+    ] });
+    chip.addEventListener("click", () => {
+      chip.remove();
+      onShow();
+    });
+    const bubble = dom.el("div", { className: "rg-msg rg-msg-assistant rg-impact-prompt", children: [chip] });
+    this.thread.appendChild(bubble);
+    this.thread.scrollTop = this.thread.scrollHeight;
+  }
+
+  // The impact card: plain-language summary, then Used by / Uses lists linking to GitHub,
+  // and the blast radius - how far a change here ripples.
+  addImpact({ path, uses, used_by, blast_radius, blast_sample, summary }) {
+    this.clearThinking();
+    this.empty.remove();
+    const { dom, strings, markdown, config } = RepoGuide;
+    const fileUrl = (p) => `${config.github.webUrl}/${this.repo.full}/blob/${this.repo.branch}/${p}`;
+    const fileList = (files, emptyText) =>
+      files.length
+        ? dom.el("div", { className: "rg-impact-files", children: files.map((f) =>
+            dom.el("a", { className: "rg-impact-file", attrs: { href: fileUrl(f), target: "_blank", rel: "noopener noreferrer" }, text: f })
+          ) })
+        : dom.el("div", { className: "rg-impact-empty", text: emptyText });
+
+    const children = [
+      dom.el("div", { className: "rg-impact-head", children: [
+        dom.el("span", { className: "rg-impact-title", text: strings.impact.userLabel(path) }),
+      ] }),
+      dom.el("div", { className: "rg-answer rg-impact-summary", html: markdown.render(summary) }),
+      dom.el("div", { className: "rg-impact-grid", children: [
+        dom.el("div", { className: "rg-impact-col", children: [
+          dom.el("div", { className: "rg-impact-label", text: strings.impact.usedBy }),
+          fileList(used_by, strings.impact.nothingUsesIt),
+        ] }),
+        dom.el("div", { className: "rg-impact-col", children: [
+          dom.el("div", { className: "rg-impact-label", text: strings.impact.uses }),
+          fileList(uses, strings.impact.usesNothing),
+        ] }),
+      ] }),
+    ];
+    if (blast_radius > 0) {
+      children.push(dom.el("div", { className: "rg-impact-blast", children: [
+        dom.el("div", { className: "rg-impact-label", text: strings.impact.blast(blast_radius) }),
+        fileList(blast_sample, ""),
+      ] }));
+    }
+
+    const bubble = dom.el("div", { className: "rg-msg rg-msg-assistant rg-impact", children });
+    this.thread.appendChild(bubble);
+    this.thread.scrollTop = this.thread.scrollHeight;
+  }
+
   addError(text, onRetry) {
     this.clearThinking();
     this.empty.remove();

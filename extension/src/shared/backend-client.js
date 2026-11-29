@@ -68,10 +68,20 @@ RepoGuide.backendClient = (() => {
       timeoutMs: backend.similarTimeoutMs,
     });
 
+  const getImpact = (baseUrl, fullName, path) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/impact?path=${encodeURIComponent(path)}`);
+
+  const createImpact = (baseUrl, fullName, path, style) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/impact`, {
+      method: "POST",
+      body: style && style !== "normal" ? { path, style } : { path },
+      timeoutMs: backend.impactTimeoutMs,
+    });
+
   const getSummary = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/summary`);
 
   const createSummary = (baseUrl, fullName) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/summary`, { method: "POST", timeoutMs: backend.summaryTimeoutMs });
 
-  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getMap, createMap, getSimilar, createSimilar, getSummary, createSummary };
+  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getMap, createMap, getSimilar, createSimilar, getImpact, createImpact, getSummary, createSummary };
 })();
