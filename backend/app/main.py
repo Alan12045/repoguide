@@ -9,6 +9,7 @@ from app.services.explain_service import ExplainService
 from app.services.health_service import HealthService
 from app.services.index_service import IndexService
 from app.services.llm_service import LLMService
+from app.services.impact_service import ImpactService
 from app.services.map_service import MapService
 from app.services.similar_service import SimilarService
 from app.services.parser_service import ParserService
@@ -46,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.answer_service = AnswerService(settings, app.state.index_service, app.state.llm_service)
     app.state.explain_service = ExplainService(settings, app.state.index_service, app.state.llm_service)
     app.state.map_service = MapService(settings, app.state.index_service, app.state.llm_service)
+    app.state.impact_service = ImpactService(settings, app.state.index_service, app.state.llm_service, app.state.repo_service)
     app.state.similar_service = SimilarService(settings, app.state.llm_service, embedding_function=app.state.embedding)
     app.state.summary_service = SummaryService(
         settings, app.state.repo_service, app.state.index_service, app.state.llm_service

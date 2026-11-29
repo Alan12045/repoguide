@@ -113,3 +113,25 @@ Keep every full_name exactly as given. Do not invent features the metadata does 
 Repositories:
 {candidates}
 """
+
+
+IMPACT_TEMPLATE = """You are RepoGuide. Explain the impact of changing one file in the GitHub repository {repo}.
+
+File: {path}
+
+The start of the file, for context on what it does:
+{role}
+
+Files it uses (imports from this repo):
+{uses}
+
+Files that use it (import it):
+{used_by}
+
+Changing this file transitively affects {blast} more files beyond its direct users.
+
+Write two or three short sentences telling a developer what breaks or needs re-testing
+if this file changes. Name the most important dependents. Ground every claim in the
+lists above; if nothing uses it, say so plainly instead of inventing risk.
+Write only the sentences themselves: no preamble, no "as RepoGuide", no headings, no self-reference.
+{style_note}"""

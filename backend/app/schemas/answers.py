@@ -96,3 +96,25 @@ class SimilarResponse(BaseModel):
     provider: str
     model: str
     cached: bool = False
+
+
+class ImpactRequest(BaseModel):
+    path: str = Field(min_length=1, examples=["src/flask/sessions.py"])
+    style: Literal["normal", "beginner"] = "normal"
+
+
+class ImpactResponse(BaseModel):
+    full_name: str
+    path: str
+    # Files this file imports (resolved to repo paths).
+    uses: list[str]
+    # Files that import this file.
+    used_by: list[str]
+    # Indirect dependents: everything that transitively imports it, breadth-first.
+    blast_radius: int
+    blast_sample: list[str]
+    summary: str
+    generated_at: datetime
+    provider: str
+    model: str
+    cached: bool = False

@@ -3,6 +3,7 @@ from fastapi import Request
 from app.services.answer_service import AnswerService
 from app.services.explain_service import ExplainService
 from app.services.health_service import HealthService
+from app.services.impact_service import ImpactService
 from app.services.index_service import IndexService
 from app.services.llm_service import LLMService
 from app.services.map_service import MapService
@@ -46,3 +47,7 @@ def get_map_service(request: Request) -> MapService:
 
 def get_similar_service(request: Request) -> SimilarService:
     return request.app.state.similar_service
+
+
+def get_impact_service(request: Request) -> ImpactService:
+    return request.app.state.impact_service

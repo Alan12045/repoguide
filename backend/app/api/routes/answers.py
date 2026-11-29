@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import (
     get_answer_service,
+    get_impact_service,
     get_explain_service,
     get_index_service,
     get_map_service,
@@ -14,6 +15,8 @@ from app.schemas.answers import (
     AskRequest,
     ExplainRequest,
     ExplainResponse,
+    ImpactRequest,
+    ImpactResponse,
     MapRequest,
     MapResponse,
     SimilarResponse,
@@ -21,6 +24,7 @@ from app.schemas.answers import (
 )
 from app.services.answer_service import AnswerService
 from app.services.explain_service import ExplainService
+from app.services.impact_service import ImpactService
 from app.services.index_service import IndexService
 from app.services.map_service import MapService
 from app.services.similar_service import SimilarError, SimilarService
@@ -90,6 +94,36 @@ def get_map(owner: str, name: str, maps: MapService = Depends(get_map_service)) 
     cached = maps.get_cached(f"{owner}/{name}")
     if cached is None:
         raise HTTPException(status_code=404, detail=f"no map yet - POST /repos/{owner}/{name}/map first")
+    return cached
+
+
+@router.post("/repos/{owner}/{name}/impact", response_model=ImpactResponse)
+async def build_impact(
+    owner: str,
+    name: str,
+    body: ImpactRequest,
+    impacts: ImpactService = Depends(get_impact_service),
+    index: IndexService = Depends(get_index_service),
+) -> ImpactResponse:
+    """Show what a file uses, what uses it, and its blast radius if it changes.
+
+    Builds the repo's import graph from the indexed chunks, resolves this file's
+    dependencies and dependents, and asks the LLM for a grounded plain-language
+    impact summary. Cached per file."""
+    full_name = f"{owner}/{name}"
+    if index.get_status(full_name) is None:
+        raise HTTPException(status_code=404, detail=f"'{full_name}' has not been indexed yet")
+    try:
+        return await impacts.build(full_name, body.path, body.style)
+    except LLMError as err:
+        raise HTTPException(status_code=err.status_code, detail=str(err))
+
+
+@router.get("/repos/{owner}/{name}/impact", response_model=ImpactResponse)
+def get_impact(owner: str, name: str, path: str, impacts: ImpactService = Depends(get_impact_service)) -> ImpactResponse:
+    cached = impacts.get_cached(f"{owner}/{name}", path)
+    if cached is None:
+        raise HTTPException(status_code=404, detail=f"no impact yet for '{path}' - POST /repos/{owner}/{name}/impact first")
     return cached
 
 

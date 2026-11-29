@@ -123,6 +123,11 @@ class Settings(BaseSettings):
     map_max_folders: int = 12
     map_sample_per_folder: int = 2
     map_folder_list_files: int = 8
+
+    # Impact view: blast radius breadth-first walk caps, summary context.
+    impact_blast_max: int = 200
+    impact_blast_sample: int = 8
+    impact_role_chunks: int = 3
     summary_readme_chars: int = 6000
     summary_manifest_chars: int = 2000
     summary_symbol_limit: int = 25
