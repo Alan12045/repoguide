@@ -128,6 +128,14 @@ class Settings(BaseSettings):
     impact_blast_max: int = 200
     impact_blast_sample: int = 8
     impact_role_chunks: int = 3
+
+    # Commit story: 0 = full history (git fetch --unshallow), otherwise --deepen=N.
+    story_fetch_depth: int = 0
+    story_max_commits: int = 20000
+    story_chapter_gap_days: int = 150
+    story_release_pattern: str = r"(?i)\b(release|version)\b.*\d+\.\d+"
+    story_max_chapters: int = 8
+    story_chapter_sample: int = 10
     summary_readme_chars: int = 6000
     summary_manifest_chars: int = 2000
     summary_symbol_limit: int = 25

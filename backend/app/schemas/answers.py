@@ -119,3 +119,33 @@ class ImpactResponse(BaseModel):
     provider: str
     model: str
     cached: bool = False
+
+
+class StoryRequest(BaseModel):
+    style: Literal["normal", "beginner"] = "normal"
+    # Optional per-request token so private repos can deepen their shallow clone.
+    github_token: str | None = None
+
+
+class StoryChapter(BaseModel):
+    title: str
+    start: str
+    end: str
+    commits: int
+    authors: list[str]
+    summary: str
+
+
+class StoryResponse(BaseModel):
+    full_name: str
+    total_commits: int
+    contributors: int
+    first_commit: str
+    last_commit: str
+    truncated: bool = False
+    chapters: list[StoryChapter]
+    style: str = "normal"
+    generated_at: datetime
+    provider: str
+    model: str
+    cached: bool = False

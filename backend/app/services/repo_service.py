@@ -90,6 +90,34 @@ class RepoService:
         """Where a cloned repo lives on disk (whether or not it has been cloned)."""
         return self._store / full_name
 
+    async def ensure_history(self, full_name: str, depth: int, *, token: str | None = None) -> bool:
+        """Deepen a shallow clone so history features have commits to read.
+        depth <= 0 means full history. No-op (False) when the clone already has it."""
+        root = self.clone_root(full_name)
+        if not (root / ".git" / "shallow").exists():
+            return False
+        effective_token = token or self._settings.github_token
+        await self._git(
+            ["-C", str(root), "fetch", "--unshallow" if depth <= 0 else f"--deepen={depth}"],
+            self._settings.clone_timeout_s,
+            effective_token,
+        )
+        return True
+
+    async def commit_log(self, full_name: str) -> list[dict]:
+        """Every commit, oldest first: sha, author, ISO date, subject."""
+        root = self.clone_root(full_name)
+        out = await self._git(
+            ["-C", str(root), "log", "--reverse", "--format=%H%x00%an%x00%aI%x00%s"],
+            self._settings.clone_timeout_s,
+        )
+        commits = []
+        for line in out.splitlines():
+            parts = line.split("\x00")
+            if len(parts) == 4:
+                commits.append({"sha": parts[0], "author": parts[1], "date": parts[2], "subject": parts[3]})
+        return commits
+
     async def _git(self, args: list[str], timeout_s: float, token: str | None = None) -> str:
         # An optional token travels as a git extraheader, never inside the URL or a log line,
         # and is scrubbed from any error text before it leaves this method.

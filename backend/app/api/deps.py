@@ -9,6 +9,7 @@ from app.services.llm_service import LLMService
 from app.services.map_service import MapService
 from app.services.repo_service import RepoService
 from app.services.similar_service import SimilarService
+from app.services.story_service import StoryService
 from app.services.summary_service import SummaryService
 
 
@@ -51,3 +52,7 @@ def get_similar_service(request: Request) -> SimilarService:
 
 def get_impact_service(request: Request) -> ImpactService:
     return request.app.state.impact_service
+
+
+def get_story_service(request: Request) -> StoryService:
+    return request.app.state.story_service

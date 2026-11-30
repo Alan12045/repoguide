@@ -137,3 +137,15 @@ Name the most important dependents. Ground every claim in the lists above; if no
 it, say so plainly instead of inventing risk.
 Write only the sentences themselves: no preamble, no "as RepoGuide", no headings, no self-reference, no [bracket] citation markers.
 {style_note}"""
+
+
+STORY_TEMPLATE = """You are RepoGuide. Tell the commit story of the GitHub repository {repo}: how the project evolved, from these chapters of its git history (oldest first).
+
+{chapters}
+
+Each chapter lists its date range, commit count, top authors and a sample of its commit subjects.
+Reply with a JSON array, one object per chapter, in the same order:
+[{{"chapter": 1, "title": "short name for the era", "summary": "two or three sentences: what happened in this era and why it matters to the project"}}]
+
+Ground every claim in the commit subjects; do not invent releases, features or people they do not show.
+Write only the JSON array: no markdown fences, no commentary.{style_note}"""

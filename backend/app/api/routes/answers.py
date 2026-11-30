@@ -8,6 +8,7 @@ from app.api.deps import (
     get_map_service,
     get_repo_service,
     get_similar_service,
+    get_story_service,
     get_summary_service,
 )
 from app.schemas.answers import (
@@ -20,6 +21,8 @@ from app.schemas.answers import (
     MapRequest,
     MapResponse,
     SimilarResponse,
+    StoryRequest,
+    StoryResponse,
     SummaryResponse,
 )
 from app.services.answer_service import AnswerService
@@ -30,6 +33,7 @@ from app.services.map_service import MapService
 from app.services.similar_service import SimilarError, SimilarService
 from app.services.llm_service import LLMError
 from app.services.repo_service import RepoService
+from app.services.story_service import StoryError, StoryService
 from app.services.summary_service import SummaryService
 
 router = APIRouter(tags=["answers"])
@@ -126,6 +130,39 @@ def get_impact(
     cached = impacts.get_cached(f"{owner}/{name}", path, style)
     if cached is None:
         raise HTTPException(status_code=404, detail=f"no impact yet for '{path}' - POST /repos/{owner}/{name}/impact first")
+    return cached
+
+
+@router.post("/repos/{owner}/{name}/story", response_model=StoryResponse)
+async def build_story(
+    owner: str,
+    name: str,
+    body: StoryRequest | None = None,
+    stories: StoryService = Depends(get_story_service),
+    repos: RepoService = Depends(get_repo_service),
+) -> StoryResponse:
+    """Tell the repo's commit story: chapters of its history, each named and narrated
+    from its own commits. The clone is deepened for history on first call; cached per style."""
+    full_name = f"{owner}/{name}"
+    if repos.get(owner, name) is None:
+        raise HTTPException(status_code=404, detail=f"'{full_name}' is not in the store - clone it first")
+    try:
+        return await stories.build(
+            full_name,
+            (body.style if body else "normal"),
+            token=(body.github_token if body else None),
+        )
+    except StoryError as err:
+        raise HTTPException(status_code=err.status_code, detail=str(err))
+    except LLMError as err:
+        raise HTTPException(status_code=err.status_code, detail=str(err))
+
+
+@router.get("/repos/{owner}/{name}/story", response_model=StoryResponse)
+def get_story(owner: str, name: str, style: str = "normal", stories: StoryService = Depends(get_story_service)) -> StoryResponse:
+    cached = stories.get_cached(f"{owner}/{name}", style)
+    if cached is None:
+        raise HTTPException(status_code=404, detail=f"no story yet - POST /repos/{owner}/{name}/story first")
     return cached
 
 

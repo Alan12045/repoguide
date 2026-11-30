@@ -15,6 +15,7 @@ from app.services.similar_service import SimilarService
 from app.services.parser_service import ParserService
 from app.services.repo_service import RepoService
 from app.services.rerank_service import RerankService
+from app.services.story_service import StoryService
 from app.services.summary_service import SummaryService
 
 
@@ -48,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.explain_service = ExplainService(settings, app.state.index_service, app.state.llm_service)
     app.state.map_service = MapService(settings, app.state.index_service, app.state.llm_service)
     app.state.impact_service = ImpactService(settings, app.state.index_service, app.state.llm_service, app.state.repo_service)
+    app.state.story_service = StoryService(settings, app.state.repo_service, app.state.llm_service)
     app.state.similar_service = SimilarService(settings, app.state.llm_service, embedding_function=app.state.embedding)
     app.state.summary_service = SummaryService(
         settings, app.state.repo_service, app.state.index_service, app.state.llm_service
