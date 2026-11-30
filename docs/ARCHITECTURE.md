@@ -27,6 +27,8 @@ backend/                   FastAPI service
                            impact: repo import graph (Python modules, relative JS/TS,
                            hint lines for other compiled languages) -> one file's uses,
                            dependents and breadth-first blast radius, LLM-summarized,
+                           story: deepened git history -> chapters split at silences
+                           and releases, LLM-narrated per era,
                            similar: GitHub topic/language search -> projects
                            ranked by topic and project closeness, each with a
                            grounded reason,
@@ -58,6 +60,9 @@ docs/
   inject a fake. LLM failures map to HTTP by exception class (502 upstream, 503 unconfigured).
 - Answers ground on retrieved chunks and cite with [n] markers; summaries ground on README, manifest,
   top-level layout and sampled symbols, and are cached as JSON next to the Chroma data.
+- The commit story deepens the shallow clone on first request (configurable depth, full by
+  default) and reads git log, never the index; a per-request token authenticates the deepen
+  for private repos and is never stored.
 - Impact graphs read file text from the local clone, not from tree-sitter chunks: chunks hold
   symbol bodies only and drop module-level import lines. The indexed file set still decides
   which files count, so skip rules and binary exclusions apply. Docs and prose never count
