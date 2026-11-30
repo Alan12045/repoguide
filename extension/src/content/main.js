@@ -55,6 +55,37 @@
       const repo = repoContext.current();
       if (repo) loadSimilar(repo);
     }
+    if (name === "story") {
+      const repo = repoContext.current();
+      if (repo) loadStory(repo);
+    }
+  }
+
+  // The Story tab: show the cached commit story, or offer to tell it.
+  function loadStory(repo) {
+    const p = ensurePanel();
+    p.story.setChecking();
+    chrome.runtime.sendMessage({ type: config.messages.storyGet, repo: repo.full, style: beginnerMode ? "beginner" : "normal" }, (res) => {
+      if (res?.ok) {
+        p.story.setData(res.data);
+      } else if (res?.status === 404) {
+        p.story.setGenerate(() => generateStory(repo));
+      } else {
+        p.story.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => loadStory(repo));
+      }
+    });
+  }
+
+  function generateStory(repo) {
+    const p = ensurePanel();
+    p.story.setWorking(strings.stages.story);
+    chrome.runtime.sendMessage({ type: config.messages.storyGenerate, repo: repo.full, style: beginnerMode ? "beginner" : "normal" }, (res) => {
+      if (res?.ok) {
+        p.story.setData(res.data);
+      } else {
+        p.story.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => generateStory(repo));
+      }
+    });
   }
 
   function loadMap(repo) {
@@ -260,6 +291,7 @@
     if (msg.op === "ask") panel.chat.updateStatus(msg.stage);
     if (msg.op === "summary") panel.summary.updateAiStage(msg.stage);
     if (msg.op === "map") panel.map.updateStage(msg.stage);
+    if (msg.op === "story") panel.story.updateStage(msg.stage);
   });
 
   function setOpen(open) {

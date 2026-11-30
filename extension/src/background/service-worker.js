@@ -159,6 +159,36 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg?.type === messages.storyGet) {
+    (async () => {
+      const { backendUrl } = await settings.get();
+      sendResponse(await backendClient.getStory(backendUrl, msg.repo, msg.style));
+    })();
+    return true;
+  }
+
+  if (msg?.type === messages.storyGenerate) {
+    (async () => {
+      const { backendUrl, githubToken } = await settings.get();
+      const report = reporter(sender, "story");
+      try {
+        // The story reads git history, not the index: clone is enough. If the repo is
+        // missing, clone it first; the backend deepens the shallow clone itself.
+        const have = await backendClient.getRepo(backendUrl, msg.repo);
+        if (!have.ok) {
+          report(strings.stages.clone);
+          const cloned = await backendClient.cloneRepo(backendUrl, msg.repo, githubToken);
+          if (!cloned.ok) throw toError(cloned);
+        }
+        report(strings.stages.story);
+        sendResponse(await backendClient.createStory(backendUrl, msg.repo, msg.style, githubToken));
+      } catch (err) {
+        sendResponse({ ok: false, status: err.status, error: String(err.message || err) });
+      }
+    })();
+    return true;
+  }
+
   if (msg?.type === messages.summaryGet) {
     (async () => {
       const { backendUrl } = await settings.get();

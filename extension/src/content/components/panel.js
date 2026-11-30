@@ -12,6 +12,7 @@ RepoGuide.Panel = class Panel {
     this.chat = new RepoGuide.Chat({ onSend: onAsk });
     this.map = new RepoGuide.PurposeMap({ onExplain });
     this.similar = new RepoGuide.SimilarRepos();
+    this.story = new RepoGuide.CommitStory();
 
     this.host = dom.el("div", { attrs: { id: config.ui.hostId } });
     this.shadow = this.host.attachShadow({ mode: "open" });
@@ -24,7 +25,7 @@ RepoGuide.Panel = class Panel {
             <button class="rg-icon-btn" data-ref="close" aria-label="${strings.panel.close}">${icons.close}</button>
           </header>
           <nav class="rg-tabs" role="tablist">
-            ${tab("ask", strings.tabs.ask, true)}${tab("map", strings.tabs.map, config.features.purposeMap)}${tab("similar", strings.tabs.similar, config.features.similarRepos)}
+            ${tab("ask", strings.tabs.ask, true)}${tab("map", strings.tabs.map, config.features.purposeMap)}${tab("similar", strings.tabs.similar, config.features.similarRepos)}${tab("story", strings.tabs.story, config.features.commitStory)}
           </nav>
           <div class="rg-body" data-ref="body"></div>
           <footer class="rg-foot"><button class="rg-beginner" data-ref="beginner" data-on="false" title="${strings.beginner.title}">${strings.beginner.label}</button><span class="rg-ver">${strings.panel.versionPrefix}${chrome.runtime.getManifest().version}</span><span class="rg-be" data-ref="backend" data-state="loading">${strings.status.connecting}</span></footer>
@@ -32,7 +33,7 @@ RepoGuide.Panel = class Panel {
       </div></div>`;
     RepoGuide.styles.applyTo(this.shadow);
     this.refs = Object.fromEntries([...this.shadow.querySelectorAll("[data-ref]")].map((n) => [n.dataset.ref, n]));
-    this.refs.body.append(this.summary.element, this.chat.element, this.map.element, this.similar.element);
+    this.refs.body.append(this.summary.element, this.chat.element, this.map.element, this.similar.element, this.story.element);
     this.panel = this.shadow.querySelector(".rg-panel");
     this.refs.close.addEventListener("click", onClose);
     this.activeTab = "ask";
@@ -51,6 +52,7 @@ RepoGuide.Panel = class Panel {
     this.chat.element.toggleAttribute("hidden", name !== "ask");
     this.map.element.toggleAttribute("hidden", name !== "map");
     this.similar.element.toggleAttribute("hidden", name !== "similar");
+    this.story.element.toggleAttribute("hidden", name !== "story");
   }
 
   setBeginner(on) {

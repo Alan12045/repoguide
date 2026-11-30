@@ -1,0 +1,24 @@
+/* Story tab: stats header and the chapter timeline */
+.rg-story { display: flex; flex-direction: column; gap: 12px; }
+.rg-story-empty, .rg-story-working { text-align: center; padding: 28px 12px; color: var(--rg-muted); }
+.rg-story-empty h2 { margin: 10px 0 6px; font-size: 15px; color: var(--rg-text); }
+.rg-story-empty p { margin: 0 0 14px; font-size: 13px; line-height: 1.5; }
+.rg-story-working { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+.rg-story-stats { display: flex; gap: 6px; flex-wrap: wrap; }
+.rg-story-stat { font-size: 11.5px; font-weight: 600; color: var(--rg-muted); background: var(--rg-surface); border: 1px solid var(--rg-border); border-radius: 999px; padding: 3px 10px; }
+
+.rg-story-timeline { display: flex; flex-direction: column; }
+.rg-story-chapter { display: flex; gap: 12px; }
+.rg-story-rail { flex: none; width: 14px; display: flex; flex-direction: column; align-items: center; }
+.rg-story-rail::after { content: ""; flex: 1; width: 2px; background: var(--rg-border); margin-top: 2px; }
+.rg-story-rail-end::after { display: none; }
+.rg-story-dot { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--rg-accent); border: 2px solid var(--rg-accent-soft); }
+.rg-story-card { flex: 1; min-width: 0; background: var(--rg-surface); border: 1px solid var(--rg-border); border-radius: var(--rg-radius-sm); padding: 10px 12px; margin-bottom: 12px; }
+.rg-story-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rg-story-title { font-size: 13.5px; font-weight: 600; color: var(--rg-text); }
+.rg-story-dates { flex: none; font-size: 11px; color: var(--rg-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.rg-story-meta { display: flex; gap: 8px; align-items: baseline; margin-top: 3px; font-size: 11.5px; color: var(--rg-muted); }
+.rg-story-meta span:first-child { flex: none; white-space: nowrap; }
+.rg-story-authors { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rg-story-summary { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--rg-text); }

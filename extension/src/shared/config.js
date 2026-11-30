@@ -14,6 +14,7 @@ RepoGuide.config = Object.freeze({
     mapTimeoutMs: 120000,
     similarTimeoutMs: 120000,
     impactTimeoutMs: 120000,
+    storyTimeoutMs: 180000,
     summaryTimeoutMs: 120000,
   }),
   storageKeys: Object.freeze({
@@ -31,6 +32,8 @@ RepoGuide.config = Object.freeze({
     similarGet: "repoguide:similar-get",
     similarGenerate: "repoguide:similar-generate",
     summaryGet: "repoguide:summary-get",
+    storyGet: "repoguide:story-get",
+    storyGenerate: "repoguide:story-generate",
     impactGet: "repoguide:impact-get",
     impactGenerate: "repoguide:impact-generate",
     summaryGenerate: "repoguide:summary-generate",
@@ -81,6 +84,7 @@ RepoGuide.config = Object.freeze({
       "src/content/styles/chat.css",
       "src/content/styles/map.css",
       "src/content/styles/similar.css",
+      "src/content/styles/story.css",
     ]),
     // Page-level (injected into GitHub's DOM, not the panel shadow root).
     explainSheet: "src/content/styles/explain.css",
@@ -110,6 +114,7 @@ RepoGuide.config = Object.freeze({
     chat: true,
     purposeMap: true,
     similarRepos: true,
+    commitStory: true,
     repoSummary: true,
   }),
 });

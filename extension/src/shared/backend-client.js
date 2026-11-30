@@ -78,10 +78,22 @@ RepoGuide.backendClient = (() => {
       timeoutMs: backend.impactTimeoutMs,
     });
 
+  const getRepo = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}`);
+
+  const getStory = (baseUrl, fullName, style) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/story?style=${encodeURIComponent(style || "normal")}`);
+
+  const createStory = (baseUrl, fullName, style, token) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/story`, {
+      method: "POST",
+      body: { ...(style && style !== "normal" ? { style } : {}), ...(token ? { github_token: token } : {}) },
+      timeoutMs: backend.storyTimeoutMs,
+    });
+
   const getSummary = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/summary`);
 
   const createSummary = (baseUrl, fullName) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/summary`, { method: "POST", timeoutMs: backend.summaryTimeoutMs });
 
-  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getMap, createMap, getSimilar, createSimilar, getImpact, createImpact, getSummary, createSummary };
+  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getMap, createMap, getSimilar, createSimilar, getImpact, createImpact, getRepo, getStory, createStory, getSummary, createSummary };
 })();
