@@ -249,8 +249,10 @@ RepoGuide.Chat = class Chat {
     this.clearThinking();
     this.empty.remove();
     const { strings, dom } = RepoGuide;
+    // Server detail strings start lowercase; keep the sentence capitalized.
+    const reason = text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
     const children = [
-      dom.el("div", { className: "rg-error-box", text: `${strings.chat.errorTitle}. ${text}` }),
+      dom.el("div", { className: "rg-error-box", text: `${strings.chat.errorTitle}. ${reason}` }),
     ];
     if (onRetry) {
       const retry = dom.el("button", { className: "rg-btn", text: strings.chat.retry });
