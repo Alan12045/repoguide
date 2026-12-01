@@ -58,6 +58,14 @@ docs/
   never download a model. Parsing failures degrade to whole-file chunks, never crash indexing.
 - The LLM sits behind one interface (`generate(prompt)`) with Gemini and Ollama providers; tests
   inject a fake. LLM failures map to HTTP by exception class (502 upstream, 503 unconfigured).
+  Failures marked transient (HTTP 5xx, 429, network errors) are retried with backoff
+  (`llm_max_retries`, `llm_retry_backoff_s`); permanent failures surface immediately.
+- Mutating requests pass through a sliding-window rate limit per client IP
+  (`rate_limit_requests` per `rate_limit_window_s`; 0 disables). Reads, health and CORS
+  preflight are never limited. Over-limit calls get 429, a Retry-After header and a
+  plain-English detail that the extension shows with its Retry button.
+- Index runs are guarded per repo: a second concurrent run for the same repo raises
+  IndexBusyError -> 409 instead of corrupting the collection.
 - Answers ground on retrieved chunks and cite with [n] markers; summaries ground on README, manifest,
   top-level layout and sampled symbols, and are cached as JSON next to the Chroma data.
 - The commit story deepens the shallow clone on first request (configurable depth, full by
