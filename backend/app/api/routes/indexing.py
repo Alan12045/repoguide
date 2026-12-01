@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import get_index_service, get_repo_service
 from app.schemas.indexing import IndexStatus, SearchRequest, SearchResponse
-from app.services.index_service import IndexService
+from app.services.index_service import IndexBusyError, IndexService
 from app.services.repo_service import RepoService
 
 router = APIRouter(tags=["indexing"])
@@ -27,7 +27,10 @@ async def index_repo(
     """Parse the cloned repo with tree-sitter and embed its chunks into Chroma."""
     full_name = f"{owner}/{name}"
     root = _clone_root(repos, full_name)
-    return await asyncio.to_thread(index.index_repo, full_name, root)
+    try:
+        return await asyncio.to_thread(index.index_repo, full_name, root)
+    except IndexBusyError as err:
+        raise HTTPException(status_code=err.status_code, detail=str(err))
 
 
 @router.get("/repos/{owner}/{name}/index", response_model=IndexStatus)

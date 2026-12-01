@@ -1,4 +1,5 @@
 """Embeds parsed chunks into a per-repo Chroma collection and tracks index status."""
+import threading
 import json
 import re
 from collections import Counter
@@ -11,6 +12,12 @@ from app.core.config import Settings
 from app.schemas.indexing import IndexStatus, SearchHit
 from app.services.keyword_service import BM25, content_tokens, tokenize
 from app.services.parser_service import ParserService
+
+
+class IndexBusyError(Exception):
+    """A second index run for the same repo while one is already working."""
+
+    status_code = 409
 
 
 class IndexService:
@@ -26,12 +33,26 @@ class IndexService:
         self._status_path = Path(settings.chroma_dir) / "status.json"
         # BM25 index per repo, rebuilt lazily and invalidated when the collection changes.
         self._bm25_cache: dict[str, tuple[int, BM25, list[str], dict[str, tuple[str, dict]]]] = {}
+        # Repos with an index run in flight; two concurrent runs would corrupt the collection.
+        self._indexing: set[str] = set()
+        self._indexing_lock = threading.Lock()
 
     @staticmethod
     def _collection_name(full_name: str) -> str:
         return "repo-" + re.sub(r"[^a-z0-9-]+", "-", full_name.lower().replace("/", "-")).strip("-")
 
     def index_repo(self, full_name: str, root: Path) -> IndexStatus:
+        with self._indexing_lock:
+            if full_name in self._indexing:
+                raise IndexBusyError(f"'{full_name}' is already being indexed - wait for that run to finish")
+            self._indexing.add(full_name)
+        try:
+            return self._index_repo(full_name, root)
+        finally:
+            with self._indexing_lock:
+                self._indexing.discard(full_name)
+
+    def _index_repo(self, full_name: str, root: Path) -> IndexStatus:
         chunks = self._parser.parse_repo(root)
         name = self._collection_name(full_name)
         if name in [c.name for c in self._client.list_collections()]:

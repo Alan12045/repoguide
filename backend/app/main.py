@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.rate_limit import RateLimitMiddleware
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.services.answer_service import AnswerService
@@ -27,6 +28,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=settings.version,
         description=settings.app_description,
         docs_url=settings.docs_url,
+    )
+    app.add_middleware(
+        RateLimitMiddleware,
+        max_requests=settings.rate_limit_requests,
+        window_s=settings.rate_limit_window_s,
     )
     app.add_middleware(
         CORSMiddleware,

@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_description: str = (
         "Backend for the RepoGuide browser extension: indexes GitHub repos and answers questions about them."
     )
-    version: str = "0.2.0"
+    version: str = "0.7.0"
     environment: str = "development"
 
     # Server
@@ -128,6 +128,12 @@ class Settings(BaseSettings):
     impact_blast_max: int = 200
     impact_blast_sample: int = 8
     impact_role_chunks: int = 3
+
+    # Hardening: mutating-call rate limit per client (0 disables), LLM transient retries.
+    rate_limit_requests: int = 30
+    rate_limit_window_s: int = 60
+    llm_max_retries: int = 1
+    llm_retry_backoff_s: float = 2.0
 
     # Commit story: 0 = full history (git fetch --unshallow), otherwise --deepen=N.
     story_fetch_depth: int = 0
