@@ -99,7 +99,8 @@ RepoGuide.Chat = class Chat {
   }
 
   // The answer: markdown rendered, [n] markers turned into links, sources listed below.
-  addAnswer({ answer, citations }) {
+  // onFeedback(rating) is optional; when given, the bubble gets thumbs up/down buttons.
+  addAnswer({ answer, citations, question }, onFeedback) {
     this.clearThinking();
     this.empty.remove();
     const { dom, strings, markdown, config } = RepoGuide;
@@ -141,9 +142,41 @@ RepoGuide.Chat = class Chat {
       );
     }
 
+    if (onFeedback) {
+      children.push(this._feedbackRow(answer, question, onFeedback));
+    }
+
     const bubble = dom.el("div", { className: "rg-msg rg-msg-assistant", children });
     this.thread.appendChild(bubble);
     this.thread.scrollTop = this.thread.scrollHeight;
+  }
+
+  // Small thumbs up/down row under an answer. One click sends the rating, then the
+  // row collapses to a thank-you so a bubble can only be rated once.
+  _feedbackRow(answer, question, onFeedback) {
+    const { dom, strings, icons } = RepoGuide;
+    const row = dom.el("div", { className: "rg-feedback" });
+    const pick = (rating, btn) => {
+      if (row.dataset.done) return;
+      row.dataset.done = "1";
+      btn.classList.add("is-chosen");
+      onFeedback(rating);
+      row.replaceChildren(dom.el("span", { className: "rg-feedback-thanks", text: strings.chat.feedbackThanks }));
+    };
+    const up = dom.el("button", {
+      className: "rg-feedback-btn",
+      attrs: { type: "button", title: strings.chat.feedbackHelpful, "aria-label": strings.chat.feedbackHelpful },
+      html: icons.thumbUp,
+    });
+    const down = dom.el("button", {
+      className: "rg-feedback-btn",
+      attrs: { type: "button", title: strings.chat.feedbackNotHelpful, "aria-label": strings.chat.feedbackNotHelpful },
+      html: icons.thumbDown,
+    });
+    up.addEventListener("click", () => pick("up", up));
+    down.addEventListener("click", () => pick("down", down));
+    row.append(up, down);
+    return row;
   }
 
   // After a file explain: a small action chip offering the impact view for that file.

@@ -89,6 +89,9 @@ RepoGuide.strings = Object.freeze({
     sources: "Sources",
     errorTitle: "Could not answer that",
     retry: "Retry",
+    feedbackHelpful: "Helpful",
+    feedbackNotHelpful: "Not helpful",
+    feedbackThanks: "Thanks for the feedback!",
     offline: "The backend is offline. Start it (see the README) and retry.",
   },
   // Long-running stages, reported from the service worker while the backend works.

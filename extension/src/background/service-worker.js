@@ -74,6 +74,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg?.type === messages.feedback) {
+    (async () => {
+      const { backendUrl } = await settings.get();
+      try {
+        sendResponse(await backendClient.feedback(backendUrl, msg.repo, msg.feedback));
+      } catch (err) {
+        sendResponse({ ok: false, status: err.status, error: String(err.message || err) });
+      }
+    })();
+    return true;
+  }
+
   if (msg?.type === messages.explain) {
     (async () => {
       const { backendUrl, githubToken } = await settings.get();

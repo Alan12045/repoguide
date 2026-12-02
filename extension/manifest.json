@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RepoGuide",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Understand any GitHub repository: explain files, trace the impact of a change, read the commit history as a story, ask questions with file and line proof, and find similar projects.",
   "icons": {
     "16": "icons/icon-16.png",

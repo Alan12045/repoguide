@@ -264,6 +264,21 @@
     });
   }
 
+  // Thumbs up/down on an answer -> the backend appends it to the feedback log.
+  // Fire-and-forget: the row already thanked the user, a lost rating is harmless.
+  function sendAnswerFeedback(fullName, data, rating) {
+    chrome.runtime.sendMessage({
+      type: config.messages.feedback,
+      repo: fullName,
+      feedback: {
+        question: data.question || "",
+        answer: data.answer || "",
+        rating,
+        style: beginnerMode ? "beginner" : "normal",
+      },
+    });
+  }
+
   function askQuestion(question) {
     const p = ensurePanel();
     const repo = repoContext.current();
@@ -274,7 +289,7 @@
     chrome.runtime.sendMessage({ type: config.messages.ask, repo: repo.full, question, style: beginnerMode ? "beginner" : "normal" }, (res) => {
       p.chat.setBusy(false);
       if (res?.ok) {
-        p.chat.addAnswer(res.data);
+        p.chat.addAnswer(res.data, (rating) => sendAnswerFeedback(repo.full, res.data, rating));
       } else {
         const reason = res?.error || chrome.runtime.lastError?.message || strings.chat.offline;
         p.chat.addError(reason, () => {

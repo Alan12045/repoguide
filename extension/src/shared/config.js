@@ -26,6 +26,7 @@ RepoGuide.config = Object.freeze({
     health: "repoguide:health",
     repoSummary: "repoguide:repo-summary",
     ask: "repoguide:ask",
+    feedback: "repoguide:feedback",
     explain: "repoguide:explain",
     mapGet: "repoguide:map-get",
     mapGenerate: "repoguide:map-generate",

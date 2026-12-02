@@ -36,6 +36,12 @@ RepoGuide.backendClient = (() => {
 
   const indexStatus = (baseUrl, fullName) => call(baseUrl, `${backend.reposPath}/${fullName}/index`);
 
+  const feedback = (baseUrl, fullName, payload) =>
+    call(baseUrl, `${backend.reposPath}/${fullName}/feedback`, {
+      method: "POST",
+      body: payload,
+    });
+
   const ask = (baseUrl, fullName, question, style) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/ask`, {
       method: "POST",
@@ -95,5 +101,5 @@ RepoGuide.backendClient = (() => {
   const createSummary = (baseUrl, fullName) =>
     call(baseUrl, `${backend.reposPath}/${fullName}/summary`, { method: "POST", timeoutMs: backend.summaryTimeoutMs });
 
-  return { health, cloneRepo, indexRepo, indexStatus, ask, explain, getMap, createMap, getSimilar, createSimilar, getImpact, createImpact, getRepo, getStory, createStory, getSummary, createSummary };
+  return { health, cloneRepo, indexRepo, indexStatus, feedback, ask, explain, getMap, createMap, getSimilar, createSimilar, getImpact, createImpact, getRepo, getStory, createStory, getSummary, createSummary };
 })();
