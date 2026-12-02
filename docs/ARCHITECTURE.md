@@ -66,6 +66,14 @@ docs/
   plain-English detail that the extension shows with its Retry button.
 - Index runs are guarded per repo: a second concurrent run for the same repo raises
   IndexBusyError -> 409 instead of corrupting the collection.
+- Every request is logged as one line (method, path, status, ms) through the
+  repoguide.requests logger; request bodies are never logged. Responses carry
+  X-Content-Type-Options: nosniff and Referrer-Policy: no-referrer.
+- {owner}/{name} path segments are validated against REPO_SEGMENT_PATTERN (GitHub
+  characters with at least one non-dot), so "." and ".." can never reach the repo store.
+- Answer feedback (POST .../feedback) appends one JSON line per rating to a JSONL file
+  under a lock; question and answer are truncated by config. The extension sends it
+  fire-and-forget from thumbs up/down buttons under each chat answer.
 - Answers ground on retrieved chunks and cite with [n] markers; summaries ground on README, manifest,
   top-level layout and sampled symbols, and are cached as JSON next to the Chroma data.
 - The commit story deepens the shallow clone on first request (configurable depth, full by
