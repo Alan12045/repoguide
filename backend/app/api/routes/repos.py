@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from app.api.deps import get_repo_service
+from app.api.deps import RepoSegment, get_repo_service
 from app.schemas.repos import CloneRequest, RepoInfo, RepoList
 from app.services.repo_service import CloneError, RepoService
 
@@ -29,7 +29,7 @@ def list_repos(service: RepoService = Depends(get_repo_service)) -> RepoList:
 
 
 @router.get("/repos/{owner}/{name}", response_model=RepoInfo)
-def get_repo(owner: str, name: str, service: RepoService = Depends(get_repo_service)) -> RepoInfo:
+def get_repo(owner: RepoSegment, name: RepoSegment, service: RepoService = Depends(get_repo_service)) -> RepoInfo:
     info = service.get(owner, name)
     if info is None:
         raise HTTPException(status_code=404, detail=f"'{owner}/{name}' is not in the store")

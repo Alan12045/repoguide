@@ -1,4 +1,6 @@
-from fastapi import Request
+from typing import Annotated
+
+from fastapi import Path, Request
 
 from app.services.answer_service import AnswerService
 from app.services.explain_service import ExplainService
@@ -10,7 +12,13 @@ from app.services.map_service import MapService
 from app.services.repo_service import RepoService
 from app.services.similar_service import SimilarService
 from app.services.story_service import StoryService
+from app.services.feedback_service import FeedbackService
 from app.services.summary_service import SummaryService
+
+# Path segments for {owner}/{name}: GitHub characters, and never "." or "..", so a
+# crafted URL cannot walk out of the repo store.
+REPO_SEGMENT_PATTERN = r"^[A-Za-z0-9_.-]*[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
+RepoSegment = Annotated[str, Path(pattern=REPO_SEGMENT_PATTERN)]
 
 
 def get_health_service(request: Request) -> HealthService:
@@ -28,6 +36,10 @@ def get_index_service(request: Request) -> IndexService:
 
 def get_llm_service(request: Request) -> LLMService:
     return request.app.state.llm_service
+
+
+def get_feedback_service(request: Request) -> FeedbackService:
+    return request.app.state.feedback_service
 
 
 def get_answer_service(request: Request) -> AnswerService:

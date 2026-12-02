@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_description: str = (
         "Backend for the RepoGuide browser extension: indexes GitHub repos and answers questions about them."
     )
-    version: str = "0.7.0"
+    version: str = "0.8.0"
     environment: str = "development"
 
     # Server
@@ -134,6 +134,11 @@ class Settings(BaseSettings):
     rate_limit_window_s: int = 60
     llm_max_retries: int = 1
     llm_retry_backoff_s: float = 2.0
+
+    # Answer feedback: JSONL store for thumbs up/down ratings, input truncation
+    feedback_path: str = "data/feedback.jsonl"
+    feedback_max_question_chars: int = 500
+    feedback_max_answer_chars: int = 1000
 
     # Commit story: 0 = full history (git fetch --unshallow), otherwise --deepen=N.
     story_fetch_depth: int = 0

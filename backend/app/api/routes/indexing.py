@@ -3,7 +3,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.deps import get_index_service, get_repo_service
+from app.api.deps import RepoSegment, get_index_service, get_repo_service
 from app.schemas.indexing import IndexStatus, SearchRequest, SearchResponse
 from app.services.index_service import IndexBusyError, IndexService
 from app.services.repo_service import RepoService
@@ -19,8 +19,8 @@ def _clone_root(repos: RepoService, full_name: str) -> Path:
 
 @router.post("/repos/{owner}/{name}/index", response_model=IndexStatus)
 async def index_repo(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     repos: RepoService = Depends(get_repo_service),
     index: IndexService = Depends(get_index_service),
 ) -> IndexStatus:
@@ -34,7 +34,7 @@ async def index_repo(
 
 
 @router.get("/repos/{owner}/{name}/index", response_model=IndexStatus)
-def index_status(owner: str, name: str, index: IndexService = Depends(get_index_service)) -> IndexStatus:
+def index_status(owner: RepoSegment, name: RepoSegment, index: IndexService = Depends(get_index_service)) -> IndexStatus:
     status = index.get_status(f"{owner}/{name}")
     if status is None:
         raise HTTPException(status_code=404, detail=f"'{owner}/{name}' has not been indexed yet")
@@ -43,8 +43,8 @@ def index_status(owner: str, name: str, index: IndexService = Depends(get_index_
 
 @router.post("/repos/{owner}/{name}/search", response_model=SearchResponse)
 def search_repo(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     body: SearchRequest,
     index: IndexService = Depends(get_index_service),
 ) -> SearchResponse:

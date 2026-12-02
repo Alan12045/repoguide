@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import (
+    RepoSegment,
     get_answer_service,
+    get_feedback_service,
     get_impact_service,
     get_explain_service,
     get_index_service,
@@ -16,6 +18,8 @@ from app.schemas.answers import (
     AskRequest,
     ExplainRequest,
     ExplainResponse,
+    FeedbackRequest,
+    FeedbackResponse,
     ImpactRequest,
     ImpactResponse,
     MapRequest,
@@ -29,6 +33,7 @@ from app.services.answer_service import AnswerService
 from app.services.explain_service import ExplainService
 from app.services.impact_service import ImpactService
 from app.services.index_service import IndexService
+from app.services.feedback_service import FeedbackService
 from app.services.map_service import MapService
 from app.services.similar_service import SimilarError, SimilarService
 from app.services.llm_service import LLMError
@@ -41,8 +46,8 @@ router = APIRouter(tags=["answers"])
 
 @router.post("/repos/{owner}/{name}/ask", response_model=AnswerResponse)
 async def ask(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     body: AskRequest,
     answers: AnswerService = Depends(get_answer_service),
     index: IndexService = Depends(get_index_service),
@@ -59,8 +64,8 @@ async def ask(
 
 @router.post("/repos/{owner}/{name}/explain", response_model=ExplainResponse)
 async def explain(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     body: ExplainRequest,
     explains: ExplainService = Depends(get_explain_service),
     index: IndexService = Depends(get_index_service),
@@ -77,8 +82,8 @@ async def explain(
 
 @router.post("/repos/{owner}/{name}/map", response_model=MapResponse)
 async def build_map(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     body: MapRequest | None = None,
     maps: MapService = Depends(get_map_service),
     index: IndexService = Depends(get_index_service),
@@ -94,7 +99,7 @@ async def build_map(
 
 
 @router.get("/repos/{owner}/{name}/map", response_model=MapResponse)
-def get_map(owner: str, name: str, maps: MapService = Depends(get_map_service)) -> MapResponse:
+def get_map(owner: RepoSegment, name: RepoSegment, maps: MapService = Depends(get_map_service)) -> MapResponse:
     cached = maps.get_cached(f"{owner}/{name}")
     if cached is None:
         raise HTTPException(status_code=404, detail=f"no map yet - POST /repos/{owner}/{name}/map first")
@@ -103,8 +108,8 @@ def get_map(owner: str, name: str, maps: MapService = Depends(get_map_service)) 
 
 @router.post("/repos/{owner}/{name}/impact", response_model=ImpactResponse)
 async def build_impact(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     body: ImpactRequest,
     impacts: ImpactService = Depends(get_impact_service),
     index: IndexService = Depends(get_index_service),
@@ -125,7 +130,7 @@ async def build_impact(
 
 @router.get("/repos/{owner}/{name}/impact", response_model=ImpactResponse)
 def get_impact(
-    owner: str, name: str, path: str, style: str = "normal", impacts: ImpactService = Depends(get_impact_service)
+    owner: RepoSegment, name: RepoSegment, path: str, style: str = "normal", impacts: ImpactService = Depends(get_impact_service)
 ) -> ImpactResponse:
     cached = impacts.get_cached(f"{owner}/{name}", path, style)
     if cached is None:
@@ -135,8 +140,8 @@ def get_impact(
 
 @router.post("/repos/{owner}/{name}/story", response_model=StoryResponse)
 async def build_story(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     body: StoryRequest | None = None,
     stories: StoryService = Depends(get_story_service),
     repos: RepoService = Depends(get_repo_service),
@@ -159,7 +164,7 @@ async def build_story(
 
 
 @router.get("/repos/{owner}/{name}/story", response_model=StoryResponse)
-def get_story(owner: str, name: str, style: str = "normal", stories: StoryService = Depends(get_story_service)) -> StoryResponse:
+def get_story(owner: RepoSegment, name: RepoSegment, style: str = "normal", stories: StoryService = Depends(get_story_service)) -> StoryResponse:
     cached = stories.get_cached(f"{owner}/{name}", style)
     if cached is None:
         raise HTTPException(status_code=404, detail=f"no story yet - POST /repos/{owner}/{name}/story first")
@@ -168,8 +173,8 @@ def get_story(owner: str, name: str, style: str = "normal", stories: StoryServic
 
 @router.post("/repos/{owner}/{name}/summary", response_model=SummaryResponse)
 async def create_summary(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     summaries: SummaryService = Depends(get_summary_service),
     repos: RepoService = Depends(get_repo_service),
 ) -> SummaryResponse:
@@ -184,7 +189,7 @@ async def create_summary(
 
 
 @router.get("/repos/{owner}/{name}/summary", response_model=SummaryResponse)
-def get_summary(owner: str, name: str, summaries: SummaryService = Depends(get_summary_service)) -> SummaryResponse:
+def get_summary(owner: RepoSegment, name: RepoSegment, summaries: SummaryService = Depends(get_summary_service)) -> SummaryResponse:
     cached = summaries.get_cached(f"{owner}/{name}")
     if cached is None:
         raise HTTPException(status_code=404, detail=f"no summary yet - POST /repos/{owner}/{name}/summary first")
@@ -193,8 +198,8 @@ def get_summary(owner: str, name: str, summaries: SummaryService = Depends(get_s
 
 @router.post("/repos/{owner}/{name}/similar", response_model=SimilarResponse)
 async def build_similar(
-    owner: str,
-    name: str,
+    owner: RepoSegment,
+    name: RepoSegment,
     body: MapRequest | None = None,
     similars: SimilarService = Depends(get_similar_service),
 ) -> SimilarResponse:
@@ -209,8 +214,24 @@ async def build_similar(
 
 
 @router.get("/repos/{owner}/{name}/similar", response_model=SimilarResponse)
-def get_similar(owner: str, name: str, similars: SimilarService = Depends(get_similar_service)) -> SimilarResponse:
+def get_similar(owner: RepoSegment, name: RepoSegment, similars: SimilarService = Depends(get_similar_service)) -> SimilarResponse:
     cached = similars.get_cached(f"{owner}/{name}")
     if cached is None:
         raise HTTPException(status_code=404, detail=f"no similar repos yet - POST /repos/{owner}/{name}/similar first")
     return cached
+
+
+@router.post("/repos/{owner}/{name}/feedback", response_model=FeedbackResponse)
+def feedback(
+    owner: RepoSegment,
+    name: RepoSegment,
+    body: FeedbackRequest,
+    feedbacks: FeedbackService = Depends(get_feedback_service),
+    index: IndexService = Depends(get_index_service),
+) -> FeedbackResponse:
+    """Record a thumbs up/down on an answer. Stored as a JSON line for later review."""
+    full_name = f"{owner}/{name}"
+    if index.get_status(full_name) is None:
+        raise HTTPException(status_code=404, detail=f"'{full_name}' has not been indexed yet")
+    feedbacks.record(full_name, body.question, body.answer, body.rating, body.style)
+    return FeedbackResponse(recorded=True)

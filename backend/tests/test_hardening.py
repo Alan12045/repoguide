@@ -19,6 +19,7 @@ def make_settings(tmp_path, **overrides):
         chroma_dir=str(tmp_path / "chroma"),
         clone_timeout_s=30,
         llm_retry_backoff_s=0.0,
+        feedback_path=str(tmp_path / "feedback.jsonl"),
     )
     return Settings(**(base | overrides))
 

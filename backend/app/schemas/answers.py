@@ -149,3 +149,14 @@ class StoryResponse(BaseModel):
     provider: str
     model: str
     cached: bool = False
+
+
+class FeedbackRequest(BaseModel):
+    question: str = Field(min_length=1)
+    answer: str = ""  # the answer text being rated; stored truncated
+    rating: Literal["up", "down"]
+    style: Literal["normal", "beginner"] = "normal"
+
+
+class FeedbackResponse(BaseModel):
+    recorded: bool

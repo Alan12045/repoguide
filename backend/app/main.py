@@ -1,12 +1,16 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.rate_limit import RateLimitMiddleware
+from app.api.request_logging import RequestLoggingMiddleware, SecurityHeadersMiddleware
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.services.answer_service import AnswerService
 from app.services.embedding import LazyDefaultEmbedding
 from app.services.explain_service import ExplainService
+from app.services.feedback_service import FeedbackService
 from app.services.health_service import HealthService
 from app.services.index_service import IndexService
 from app.services.llm_service import LLMService
@@ -23,11 +27,21 @@ from app.services.summary_service import SummaryService
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Application factory: builds an app from settings so tests can inject their own."""
     settings = settings or get_settings()
+    logging.basicConfig(
+        level=settings.log_level.upper(),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     app = FastAPI(
         title=settings.app_name,
         version=settings.version,
         description=settings.app_description,
         docs_url=settings.docs_url,
+    )
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+    )
+    app.add_middleware(
+        RequestLoggingMiddleware,
     )
     app.add_middleware(
         RateLimitMiddleware,
@@ -51,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings, app.state.parser_service, embedding_function=app.state.embedding, reranker=app.state.rerank_service
     )
     app.state.llm_service = LLMService(settings)
+    app.state.feedback_service = FeedbackService(settings)
     app.state.answer_service = AnswerService(settings, app.state.index_service, app.state.llm_service)
     app.state.explain_service = ExplainService(settings, app.state.index_service, app.state.llm_service)
     app.state.map_service = MapService(settings, app.state.index_service, app.state.llm_service)
