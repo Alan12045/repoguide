@@ -71,6 +71,11 @@ docs/
   X-Content-Type-Options: nosniff and Referrer-Policy: no-referrer.
 - {owner}/{name} path segments are validated against REPO_SEGMENT_PATTERN (GitHub
   characters with at least one non-dot), so "." and ".." can never reach the repo store.
+- Chat history is client-side only: chat-history.js stores the per-repo thread in
+  chrome.storage.local (capped by chat.historyLimit) and replays it on restore; nothing
+  about past questions is kept server-side. Markdown export builds the file in the page
+  from that same store - questions as headings, answers verbatim, sources as GitHub
+  blob links - no backend call involved.
 - Answer feedback (POST .../feedback) appends one JSON line per rating to a JSONL file
   under a lock; question and answer are truncated by config. The extension sends it
   fire-and-forget from thumbs up/down buttons under each chat answer.
