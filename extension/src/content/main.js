@@ -160,6 +160,7 @@
         summaryCache.set(repo.full, res.data);
         p.summary.setData(res.data);
         p.chat.setRepoContext({ full: repo.full, branch: res.data.defaultBranch || "main" });
+        p.chat.restore((data) => (rating) => sendAnswerFeedback(repo.full, data, rating));
         loadAiSummary(repo);
       } else {
         p.summary.setError(res?.error || chrome.runtime.lastError?.message || "no response", () => loadSummary(repo));
@@ -284,6 +285,7 @@
     const repo = repoContext.current();
     if (!repo) return;
     p.chat.setRepoContext(p.chat.repo || { full: repo.full, branch: "main" });
+    p.chat.restore((data) => (rating) => sendAnswerFeedback(repo.full, data, rating));
     p.chat.setBusy(true);
     p.chat.showThinking(strings.stages.ask);
     chrome.runtime.sendMessage({ type: config.messages.ask, repo: repo.full, question, style: beginnerMode ? "beginner" : "normal" }, (res) => {

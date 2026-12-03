@@ -92,6 +92,11 @@ RepoGuide.strings = Object.freeze({
     feedbackHelpful: "Helpful",
     feedbackNotHelpful: "Not helpful",
     feedbackThanks: "Thanks for the feedback!",
+    exportChat: "Export chat as Markdown",
+    clearChat: "Clear chat history",
+    clearConfirm: "Clear the saved chat history for this repository?",
+    copyAnswer: "Copy answer",
+    copied: "Copied",
     offline: "The backend is offline. Start it (see the README) and retry.",
   },
   // Long-running stages, reported from the service worker while the backend works.

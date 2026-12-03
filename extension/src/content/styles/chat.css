@@ -86,12 +86,41 @@
 .rg-impact-style:focus-visible { outline: 2px solid var(--rg-accent); outline-offset: -2px; }
 .rg-impact-busy { opacity: .55; pointer-events: none; transition: opacity .15s; }
 
-/* Thumbs up/down under an answer; collapses to a thank-you once used. */
+/* Chat toolbar above the thread: export + clear, visible once there are messages. */
+.rg-chat-tools {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+  padding: 4px 12px 0;
+}
+.rg-chat-tools[hidden] { display: none; }
+.rg-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rg-muted);
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+.rg-tool-btn svg { width: 15px; height: 15px; }
+.rg-tool-btn:hover { color: var(--rg-text); background: var(--rg-surface-2); }
+
+/* Actions under an answer: copy on the left, thumbs up/down on the right. */
 .rg-feedback {
   display: flex;
   gap: 6px;
   margin-top: 8px;
-  justify-content: flex-end;
+  justify-content: space-between;
+}
+.rg-feedback-right {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 .rg-feedback-btn {
   display: inline-flex;

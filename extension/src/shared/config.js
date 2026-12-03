@@ -92,6 +92,7 @@ RepoGuide.config = Object.freeze({
   }),
   chat: Object.freeze({
     maxLength: 500,
+    historyLimit: 50, // messages kept per repo in chrome.storage.local
     suggestions: Object.freeze([
       "What does this project do?",
       "How do I install and run it?",

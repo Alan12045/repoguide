@@ -6,6 +6,23 @@ RepoGuide.Chat = class Chat {
     const { strings, dom, icons, config } = RepoGuide;
     this.onSend = onSend;
     this.repo = null; // { full, branch } - set once the repo context and branch are known
+    this.messages = []; // {type:"user"|"answer", ...} mirrors the persisted history
+
+    this.exportButton = dom.el("button", {
+      className: "rg-tool-btn",
+      attrs: { type: "button", title: strings.chat.exportChat, "aria-label": strings.chat.exportChat },
+      html: icons.download,
+    });
+    this.exportButton.addEventListener("click", () => this.exportMarkdown());
+    this.clearButton = dom.el("button", {
+      className: "rg-tool-btn",
+      attrs: { type: "button", title: strings.chat.clearChat, "aria-label": strings.chat.clearChat },
+      html: icons.trash,
+    });
+    this.clearButton.addEventListener("click", () => this.clearChat());
+    this.toolbar = dom.el("div", { className: "rg-chat-tools", attrs: { hidden: "" }, children: [
+      this.exportButton, this.clearButton,
+    ] });
 
     this.thread = dom.el("div", { className: "rg-thread", attrs: { "aria-live": "polite" } });
 
@@ -43,7 +60,7 @@ RepoGuide.Chat = class Chat {
       }
     });
 
-    this.element = dom.el("section", { className: "rg-chat", children: [this.thread, form] });
+    this.element = dom.el("section", { className: "rg-chat", children: [this.toolbar, this.thread, form] });
   }
 
   setRepoContext(repo) {
@@ -69,12 +86,20 @@ RepoGuide.Chat = class Chat {
     this.onSend(question);
   }
 
-  addMessage(role, text) {
+  addMessage(role, text, record = true) {
     this.empty.remove();
+    if (record && role === "user") this._record({ type: "user", text });
     const bubble = RepoGuide.dom.el("div", { className: `rg-msg rg-msg-${role}`, text });
     this.thread.appendChild(bubble);
     this.thread.scrollTop = this.thread.scrollHeight;
     return bubble;
+  }
+
+  // Mirror one entry into memory and storage, and show the toolbar once there is anything.
+  _record(entry) {
+    this.messages.push(entry);
+    this.toolbar.hidden = false;
+    if (this.repo) RepoGuide.chatHistory.append(this.repo.full, entry);
   }
 
   // A thinking bubble whose status line follows the backend's stages ("Cloning…", "Thinking…").
@@ -100,7 +125,7 @@ RepoGuide.Chat = class Chat {
 
   // The answer: markdown rendered, [n] markers turned into links, sources listed below.
   // onFeedback(rating) is optional; when given, the bubble gets thumbs up/down buttons.
-  addAnswer({ answer, citations, question }, onFeedback) {
+  addAnswer({ answer, citations, question }, onFeedback, record = true) {
     this.clearThinking();
     this.empty.remove();
     const { dom, strings, markdown, config } = RepoGuide;
@@ -142,41 +167,106 @@ RepoGuide.Chat = class Chat {
       );
     }
 
-    if (onFeedback) {
-      children.push(this._feedbackRow(answer, question, onFeedback));
-    }
+    if (record) this._record({ type: "answer", question, answer, citations });
+    children.push(this._actionsRow(answer, question, onFeedback));
 
     const bubble = dom.el("div", { className: "rg-msg rg-msg-assistant", children });
     this.thread.appendChild(bubble);
     this.thread.scrollTop = this.thread.scrollHeight;
   }
 
-  // Small thumbs up/down row under an answer. One click sends the rating, then the
-  // row collapses to a thank-you so a bubble can only be rated once.
-  _feedbackRow(answer, question, onFeedback) {
+  // Actions under an answer: a copy button on the left, thumbs up/down on the right.
+  // One rating sends the feedback and the thumbs collapse to a thank-you (one vote
+  // per bubble); the copy button stays put.
+  _actionsRow(answer, question, onFeedback) {
     const { dom, strings, icons } = RepoGuide;
-    const row = dom.el("div", { className: "rg-feedback" });
-    const pick = (rating, btn) => {
-      if (row.dataset.done) return;
-      row.dataset.done = "1";
-      btn.classList.add("is-chosen");
-      onFeedback(rating);
-      row.replaceChildren(dom.el("span", { className: "rg-feedback-thanks", text: strings.chat.feedbackThanks }));
-    };
-    const up = dom.el("button", {
+    const copyBtn = dom.el("button", {
       className: "rg-feedback-btn",
-      attrs: { type: "button", title: strings.chat.feedbackHelpful, "aria-label": strings.chat.feedbackHelpful },
-      html: icons.thumbUp,
+      attrs: { type: "button", title: strings.chat.copyAnswer, "aria-label": strings.chat.copyAnswer },
+      html: icons.copy,
     });
-    const down = dom.el("button", {
-      className: "rg-feedback-btn",
-      attrs: { type: "button", title: strings.chat.feedbackNotHelpful, "aria-label": strings.chat.feedbackNotHelpful },
-      html: icons.thumbDown,
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(answer);
+      } catch {
+        const tmp = dom.el("textarea", { text: answer });
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        tmp.remove();
+      }
+      copyBtn.innerHTML = icons.check;
+      copyBtn.classList.add("is-chosen");
+      setTimeout(() => {
+        copyBtn.innerHTML = icons.copy;
+        copyBtn.classList.remove("is-chosen");
+      }, 1200);
     });
-    up.addEventListener("click", () => pick("up", up));
-    down.addEventListener("click", () => pick("down", down));
-    row.append(up, down);
-    return row;
+
+    const right = dom.el("span", { className: "rg-feedback-right" });
+    if (onFeedback) {
+      const pick = (rating, btn) => {
+        if (right.dataset.done) return;
+        right.dataset.done = "1";
+        btn.classList.add("is-chosen");
+        onFeedback(rating);
+        right.replaceChildren(dom.el("span", { className: "rg-feedback-thanks", text: strings.chat.feedbackThanks }));
+      };
+      const up = dom.el("button", {
+        className: "rg-feedback-btn",
+        attrs: { type: "button", title: strings.chat.feedbackHelpful, "aria-label": strings.chat.feedbackHelpful },
+        html: icons.thumbUp,
+      });
+      const down = dom.el("button", {
+        className: "rg-feedback-btn",
+        attrs: { type: "button", title: strings.chat.feedbackNotHelpful, "aria-label": strings.chat.feedbackNotHelpful },
+        html: icons.thumbDown,
+      });
+      up.addEventListener("click", () => pick("up", up));
+      down.addEventListener("click", () => pick("down", down));
+      right.append(up, down);
+    }
+    return dom.el("div", { className: "rg-feedback", children: [copyBtn, right] });
+  }
+
+  // Replay the saved thread for this repo (panel reopened, page reloaded, browser
+  // restarted). makeFeedback(data) returns the rating callback for a restored answer.
+  async restore(makeFeedback) {
+    if (!this.repo || this._restored === this.repo.full) return;
+    this._restored = this.repo.full;
+    const items = await RepoGuide.chatHistory.load(this.repo.full);
+    for (const item of items) {
+      if (item.type === "user") {
+        this.addMessage("user", item.text, false);
+      } else if (item.type === "answer") {
+        this.messages.push(item);
+        this.addAnswer(item, makeFeedback ? makeFeedback(item) : null, false);
+      }
+    }
+    this.toolbar.hidden = this.messages.length === 0;
+    this.thread.scrollTop = this.thread.scrollHeight;
+  }
+
+  // Download the thread as a Markdown file with the sources linked to GitHub.
+  exportMarkdown() {
+    if (!this.repo || !this.messages.length) return;
+    const md = RepoGuide.chatHistory.toMarkdown(this.repo.full, this.repo.branch, this.messages);
+    const url = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+    const a = RepoGuide.dom.el("a", {
+      attrs: { href: url, download: `repoguide-chat-${this.repo.full.replace("/", "-")}.md` },
+    });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  clearChat() {
+    if (!this.messages.length || !confirm(RepoGuide.strings.chat.clearConfirm)) return;
+    this.messages = [];
+    if (this.repo) RepoGuide.chatHistory.clear(this.repo.full);
+    this.thread.replaceChildren(this.empty);
+    this.toolbar.hidden = true;
   }
 
   // After a file explain: a small action chip offering the impact view for that file.

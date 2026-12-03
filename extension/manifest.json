@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RepoGuide",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Understand any GitHub repository: explain files, trace the impact of a change, read the commit history as a story, ask questions with file and line proof, and find similar projects.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -45,6 +45,7 @@
         "src/shared/repo-context.js",
         "src/content/utils.js",
         "src/content/styles.js",
+        "src/content/chat-history.js",
         "src/content/components/icons.js",
         "src/content/components/summary.js",
         "src/content/components/chat.js",
