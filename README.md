@@ -2,6 +2,8 @@
 
 Understand any GitHub repository without reading all of it. RepoGuide is a Chrome extension with a Python backend: it explains files and folders, traces the impact of changing a file, tells the commit history as a story, answers questions with file-and-line proof, and finds similar projects.
 
+New here? Read [docs/EXPLAINER.md](docs/EXPLAINER.md) for the full tour, or watch the 45-second explainer video at [docs/explainer.mp4](docs/explainer.mp4).
+
 ## What works today
 
 - RepoGuide button in the GitHub repo header opens a side panel.
@@ -20,7 +22,7 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 - One-click explanations anywhere on GitHub: every file and folder row in the file tree gets an Explain button on hover, and file/folder pages get one next to the path. The backend explains from that path's own indexed chunks with citations: `POST /repos/{owner}/{name}/explain`. File explains walk through the important classes, functions and constants; folder explains go deeper - why the folder matters to the project, what each important file does for that role, and how the rest of the codebase uses it, citing the referencing files. Paths with no indexed code (binary, skipped) get a plain "nothing to explain" answer, no LLM call.
 - Impact view: after a file is explained, a "What breaks if this changes?" chip traces that file's blast radius - what it uses, what uses it, and how far a change ripples through the repo. The backend builds the repo's import graph from the indexed files (Python imports resolved to modules, relative JS/TS imports resolved to files, import-line hints for other compiled languages; docs and prose never count as dependencies), walks it breadth-first for the transitive blast radius, and asks the LLM for a grounded summary covering what the file does, what breaks if it is edited, and what happens to the project if it is removed: `POST /repos/{owner}/{name}/impact` (cached per file, `GET` reads the cache). A Technical / Plain English toggle on the card rewrites the summary in either register (both are cached per file and style), and every listed file links to it on GitHub.
 - Commit story: the panel's Story tab tells how the project evolved as a timeline of eras. The backend deepens the shallow clone for history on first call (full history by default, configurable), splits the commits into chapters at long silences and release-looking commits, and one grounded LLM pass names and narrates each era from its own commit subjects: `POST /repos/{owner}/{name}/story` (cached per style, `GET` reads the cache). Private repos work - the extension's token travels with the story request so the deepen can authenticate, and it is never stored server-side.
-- The LLM provider is configurable: Gemini (API key), Ollama (local, no key), or none (endpoints answer 503 until configured). See `.env.example`.
+- The LLM provider is configurable: Gemini (API key), Ollama (local, no key), or none (endpoints answer 503 until configured). See `.env.example`. With Ollama, RepoGuide runs fully offline - see "Run fully offline with Ollama" below.
 - Chat history and export: the Ask thread is saved per repo on the user's machine (capped, local browser storage only) and comes back after panel closes, reloads and restarts - restored answers keep their citations and feedback buttons. A toolbar above the thread exports the whole conversation as a Markdown file (questions as headings, answers verbatim, sources linked to the exact lines on GitHub) or clears the saved history. Every answer also has a copy button.
 - Answer feedback: every chat answer carries thumbs up/down buttons; a rating is sent once, the buttons collapse to a thank-you, and the backend appends it as a JSON line (question, truncated answer, rating, style) to a feedback log for quality review (`POST /repos/{owner}/{name}/feedback`).
 - Hardening: every request is logged as one line (method, path, status, milliseconds - never bodies, so tokens and questions cannot leak into logs) and responses carry nosniff + no-referrer headers. `{owner}/{name}` path segments are validated (GitHub characters, never `.` or `..`) so a crafted URL cannot walk out of the repo store. Mutating API calls are rate-limited per client (sliding window, `429` + `Retry-After`, plain-English detail the panel shows with its Retry button; reads are never limited, configurable or off). Two concurrent index runs for the same repo are refused with `409`. Transient LLM failures (5xx, 429, network wobble) get a short backoff and one retry before the error surfaces.
@@ -29,7 +31,7 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 
 - `extension/` Manifest V3 Chrome extension (content script, side panel, popup)
 - `backend/` FastAPI service (clones, stores, indexes and answers questions about repos)
-- `docs/` architecture notes, see `docs/ARCHITECTURE.md`
+- `docs/` architecture notes (`docs/ARCHITECTURE.md`), the explainer doc (`docs/EXPLAINER.md`) and the explainer video (`docs/explainer.mp4`)
 
 ## Run it locally
 
@@ -45,3 +47,22 @@ Backend:
 Extension: open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and select the `extension/` folder. Open any repo on github.com and click **RepoGuide** next to Star.
 
 The backend URL defaults to `http://localhost:8000` and can be changed from the extension popup.
+
+## Run fully offline with Ollama
+
+Everything that touches your code - cloning, tree-sitter chunking, embeddings, BM25, the reranker - already runs on your machine. The only network call left is the LLM, and Ollama removes that too:
+
+    ollama pull qwen2.5:7b        # once, then the model lives on disk
+    ollama serve                  # local server on 127.0.0.1:11434
+
+    # backend/.env
+    REPOGUIDE_LLM_PROVIDER=ollama
+    REPOGUIDE_OLLAMA_MODEL=qwen2.5:7b
+
+Restart the backend and every feature - Ask, Explain, Map, Story, Similar reasons - works with no API key and no internet. Every answer carries the provider and model that wrote it (`provider` / `model` fields on the API response). If Ollama is unreachable the backend answers `503` with a plain-English message instead of failing halfway.
+
+## Tests
+
+    cd backend && pytest
+
+92 tests cover the API, indexing, retrieval, rate limiting, caching, offline mode and the extension-facing contract.
