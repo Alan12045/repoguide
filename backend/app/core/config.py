@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_description: str = (
         "Backend for the RepoGuide browser extension: indexes GitHub repos and answers questions about them."
     )
-    version: str = "0.8.0"
+    version: str = "0.9.0"
     environment: str = "development"
 
     # Server
