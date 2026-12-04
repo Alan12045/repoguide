@@ -52,16 +52,21 @@ The backend URL defaults to `http://localhost:8000` and can be changed from the 
 
 ## Run fully offline with Ollama
 
-Everything that touches your code - cloning, tree-sitter chunking, embeddings, BM25, the reranker - already runs on your machine. The only network call left is the LLM, and Ollama removes that too:
+RepoGuide can run its AI entirely on your machine - no API key, no internet, nothing leaves your PC. [Ollama](https://ollama.com) is a free app that runs AI models locally; RepoGuide then sends its questions to that local model instead of Gemini.
 
-    ollama pull qwen2.5:7b        # once, then the model lives on disk
-    ollama serve                  # local server on 127.0.0.1:11434
+1. Install Ollama from [ollama.com](https://ollama.com) (on macOS: `brew install ollama`).
+2. Start it: `ollama serve` (the desktop app starts it for you).
+3. Download the model once: `ollama pull qwen2.5:7b` (~5GB, then it lives on your disk).
+4. Point RepoGuide at it in `backend/.env`:
 
-    # backend/.env
-    REPOGUIDE_LLM_PROVIDER=ollama
-    REPOGUIDE_OLLAMA_MODEL=qwen2.5:7b
+       REPOGUIDE_LLM_PROVIDER=ollama
+       REPOGUIDE_OLLAMA_MODEL=qwen2.5:7b
 
-Restart the backend and every feature - Ask, Explain, Map, Story, Similar reasons - works with no API key and no internet. Every answer carries the provider and model that wrote it (`provider` / `model` fields on the API response). If Ollama is unreachable the backend answers `503` with a plain-English message instead of failing halfway.
+5. Restart the backend. To prove it is fully offline, turn your Wi-Fi off and ask a question about a repo you already indexed - it still answers.
+
+What runs where: tree-sitter chunking, MiniLM embeddings, BM25 keyword search, the FlashRank reranker and the Ollama model all run on your machine, and every answer carries the provider and model that wrote it (`provider` / `model` on the API response). After a repo is indexed once, Ask, Explain, Map, Story and Impact work with the internet off. Two things still need internet by nature: cloning a repo the first time (it downloads the code), and the Similar tab (it searches GitHub for look-alike projects). If Ollama is unreachable the backend answers `503` with a plain-English message instead of failing halfway.
+
+Trade-off: a small local model is less sharp than Gemini - good for offline demos and privacy-sensitive repos. To go back, set `REPOGUIDE_LLM_PROVIDER=gemini` with your key (or leave the provider unset for `503`s).
 
 ## Tests
 
