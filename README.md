@@ -2,7 +2,9 @@
 
 Understand any GitHub repository without reading all of it. RepoGuide is a Chrome extension with a Python backend: it explains files and folders, traces the impact of changing a file, tells the commit history as a story, answers questions with file-and-line proof, and finds similar projects.
 
-New here? Read [docs/EXPLAINER.md](docs/EXPLAINER.md) for the full tour, or watch the 45-second explainer video at [docs/explainer.mp4](docs/explainer.mp4).
+![RepoGuide demo](docs/explainer.gif)
+
+**[Watch the 45-second narrated demo](docs/explainer.mp4)** (the GIF above is silent), or read the full tour in [docs/EXPLAINER.md](docs/EXPLAINER.md).
 
 ## What works today
 
