@@ -36,7 +36,11 @@ backend/                   FastAPI service
                            summaries: README/layout -> LLM write-up,
                            keyword: BM25 ranking, fused with vectors via RRF)
   app/main.py              create_app() factory
+  scripts/                 eval_retrieval.py (retrieval quality scores),
+                           setup_wizard.py (first-run wizard behind root setup.py:
+                           Gemini-or-Ollama choice, .env writer, live checks; stdlib only)
   tests/                   cloning is tested against local file:// remotes, never the network
+setup.py                   repo-root launcher for the backend setup wizard
 docs/
 ```
 
