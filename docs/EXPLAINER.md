@@ -27,6 +27,7 @@ cd repoguide/backend
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # add your Gemini key, or switch to Ollama (see below)
+# never done this before? docs/API_SETUP.md walks through it click by click
 uvicorn app.main:create_app --factory --reload
 ```
 

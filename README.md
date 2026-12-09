@@ -33,7 +33,7 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 
 - `extension/` Manifest V3 Chrome extension (content script, side panel, popup)
 - `backend/` FastAPI service (clones, stores, indexes and answers questions about repos)
-- `docs/` architecture notes (`docs/ARCHITECTURE.md`), the explainer doc (`docs/EXPLAINER.md`) and the explainer video (`docs/explainer.mp4`)
+- `docs/` architecture notes (`docs/ARCHITECTURE.md`), the API key setup guide (`docs/API_SETUP.md`), the explainer doc (`docs/EXPLAINER.md`) and the explainer video (`docs/explainer.mp4`)
 
 ## Run it locally
 
@@ -45,6 +45,8 @@ Backend:
     uvicorn app.main:app --reload --port 8000
     cp .env.example .env   # optional, all settings are REPOGUIDE_* environment variables
     pytest
+
+New to API keys? [docs/API_SETUP.md](docs/API_SETUP.md) walks you through getting a free Gemini key and plugging it in, step by step.
 
 Extension: open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and select the `extension/` folder. Open any repo on github.com and click **RepoGuide** next to Star.
 
