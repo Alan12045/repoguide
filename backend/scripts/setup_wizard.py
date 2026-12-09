@@ -89,19 +89,62 @@ def ask(prompt):
         sys.exit(1)
 
 
+# (pip package name, import module name) for everything in backend/requirements.txt.
+# The pre-flight check probes every one of these - checking only fastapi is what
+# let a machine with fastapi already installed (but chromadb missing) skip the
+# install entirely and crash on first run.
+REQUIRED_MODULES = [
+    ("fastapi", "fastapi"),
+    ("uvicorn", "uvicorn"),
+    ("pydantic", "pydantic"),
+    ("pydantic-settings", "pydantic_settings"),
+    ("httpx", "httpx"),
+    ("pytest", "pytest"),
+    ("chromadb", "chromadb"),
+    ("tree-sitter", "tree_sitter"),
+    ("tree-sitter-languages", "tree_sitter_languages"),
+    ("flashrank", "flashrank"),
+]
+
+
+def missing_modules():
+    """Requirement names from requirements.txt not importable by this Python."""
+    import importlib.util
+    importlib.invalidate_caches()
+    missing = []
+    for package, module in REQUIRED_MODULES:
+        try:
+            if importlib.util.find_spec(module) is None:
+                missing.append(package)
+        except ImportError:
+            missing.append(package)
+    return missing
+
+
 def offer_dependency_install():
-    try:
-        import fastapi  # noqa: F401
+    missing = missing_modules()
+    if not missing:
+        print("All backend packages are already installed.")
         return
-    except ImportError:
-        pass
     print("First, the backend's Python packages.")
-    if ask("Install them now (pip install -r backend/requirements.txt)? [Y/n] ").lower() not in ("", "y", "yes"):
-        print("Skipped - run: pip install -r backend/requirements.txt")
+    print("Missing: %s" % ", ".join(missing))
+    pip_cmd = "%s -m pip install -r backend/requirements.txt" % sys.executable
+    if ask("Install them now (%s)? [Y/n] " % pip_cmd).lower() not in ("", "y", "yes"):
+        print("Skipped - run: %s" % pip_cmd)
+        print("WARNING: the backend will not start until these are installed.")
         return
     subprocess.check_call(
         [sys.executable, "-m", "pip", "install", "-r", os.path.join(BACKEND_DIR, "requirements.txt")]
     )
+    still_missing = missing_modules()
+    if still_missing:
+        print()
+        print("WARNING: pip ran but these packages still did not install:")
+        print("  %s" % ", ".join(still_missing))
+        print("Look at the pip error above, fix it, then run:")
+        print("  %s" % pip_cmd)
+        sys.exit(1)
+    print("All backend packages installed and verified.")
 
 
 def setup_gemini():

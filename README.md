@@ -79,4 +79,4 @@ Trade-off: a small local model is less sharp than Gemini - good for offline demo
 
     cd backend && pytest
 
-92 tests cover the API, indexing, retrieval, rate limiting, caching, offline mode, the setup wizard and the extension-facing contract.
+99 tests cover the API, indexing, retrieval, rate limiting, caching, offline mode, the setup wizard and the extension-facing contract.

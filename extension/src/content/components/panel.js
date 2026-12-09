@@ -36,6 +36,18 @@ RepoGuide.Panel = class Panel {
     this.refs.body.append(this.summary.element, this.chat.element, this.map.element, this.similar.element, this.story.element);
     this.panel = this.shadow.querySelector(".rg-panel");
     this.refs.close.addEventListener("click", onClose);
+    // GitHub binds hotkeys (s = search, t = file finder, ...) on the document.
+    // Key events are composed, so they bubble out of this shadow root, and
+    // retargeting hides the textarea from GitHub - so typing in the chat used
+    // to fire GitHub's hotkeys. Keep keys born in editable elements inside.
+    for (const type of ["keydown", "keypress", "keyup"]) {
+      this.shadow.addEventListener(type, (e) => {
+        const target = e.target;
+        if (target && (target.tagName === "TEXTAREA" || target.tagName === "INPUT" || target.isContentEditable)) {
+          e.stopPropagation();
+        }
+      });
+    }
     this.activeTab = "ask";
     for (const btn of this.shadow.querySelectorAll(".rg-tab[data-tab]")) {
       btn.addEventListener("click", () => !btn.disabled && onTab(btn.dataset.tab));
