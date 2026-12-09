@@ -33,9 +33,14 @@ Understand any GitHub repository without reading all of it. RepoGuide is a Chrom
 
 - `extension/` Manifest V3 Chrome extension (content script, side panel, popup)
 - `backend/` FastAPI service (clones, stores, indexes and answers questions about repos)
+- `setup.py` first-run wizard: asks Gemini key or offline Ollama, writes `backend/.env`, checks it works
 - `docs/` architecture notes (`docs/ARCHITECTURE.md`), the API key setup guide (`docs/API_SETUP.md`), the explainer doc (`docs/EXPLAINER.md`) and the explainer video (`docs/explainer.mp4`)
 
 ## Run it locally
+
+Guided setup (recommended for the first time): run `python setup.py` from the repo root. It installs the backend packages, asks whether you want a free Gemini API key or fully-offline Ollama, writes `backend/.env` for you and checks that your choice actually works.
+
+Manual setup:
 
 Backend:
 
@@ -46,7 +51,7 @@ Backend:
     cp .env.example .env   # optional, all settings are REPOGUIDE_* environment variables
     pytest
 
-New to API keys? [docs/API_SETUP.md](docs/API_SETUP.md) walks you through getting a free Gemini key and plugging it in, step by step.
+New to API keys? [docs/API_SETUP.md](docs/API_SETUP.md) walks you through getting a free Gemini key and plugging it in, step by step (the `python setup.py` wizard above automates the same thing).
 
 Extension: open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and select the `extension/` folder. Open any repo on github.com and click **RepoGuide** next to Star.
 
@@ -74,4 +79,4 @@ Trade-off: a small local model is less sharp than Gemini - good for offline demo
 
     cd backend && pytest
 
-92 tests cover the API, indexing, retrieval, rate limiting, caching, offline mode and the extension-facing contract.
+92 tests cover the API, indexing, retrieval, rate limiting, caching, offline mode, the setup wizard and the extension-facing contract.

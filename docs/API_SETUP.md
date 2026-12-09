@@ -6,6 +6,16 @@ Your key stays on your own computer. RepoGuide never sends it anywhere except di
 
 No Google account or no key? You can skip all of this and run RepoGuide fully offline with Ollama instead - see [Run fully offline with Ollama](../README.md#run-fully-offline-with-ollama) in the README.
 
+## The easy way - the setup wizard
+
+From the RepoGuide folder, run:
+
+    python setup.py
+
+It asks one question - **Gemini key** or **fully offline Ollama** - then does the rest: installs the backend packages, writes your `backend/.env`, and checks your choice actually works (it tests the key with Google, or checks Ollama is running and the model is downloaded, offering to download it for you). When it says "Setup done", you are ready to start the backend.
+
+The steps below are the same thing by hand - useful if you prefer to see exactly what happens, or if the wizard cannot reach something.
+
 ## Part 1 - Get your free key
 
 1. Open https://aistudio.google.com/apikey in your browser.
