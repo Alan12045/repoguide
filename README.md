@@ -1,82 +1,273 @@
 # RepoGuide
 
-Understand any GitHub repository without reading all of it. RepoGuide is a Chrome extension with a Python backend: it explains files and folders, traces the impact of changing a file, tells the commit history as a story, answers questions with file-and-line proof, and finds similar projects.
+**Read a codebase by asking it questions.**
+
+RepoGuide is a Chrome extension with a local Python backend that makes any GitHub repository explain itself. Open a repo, click **RepoGuide** next to Star, and a side panel answers questions about the code with citations to exact files and lines, explains any file or folder, maps what each folder is for, traces what breaks when a file changes, tells the commit history as a story, and finds similar projects.
+
+The backend runs on your own machine: repositories are cloned, indexed and searched locally, and every answer shows the code it was built from.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB)
 
 ![RepoGuide demo](docs/explainer.gif)
 
-**[Watch the 45-second narrated demo](docs/explainer.mp4)** (the GIF above is silent), or read the full tour in [docs/EXPLAINER.md](docs/EXPLAINER.md).
+[45-second narrated demo](docs/explainer.mp4) · [Feature tour](docs/EXPLAINER.md) · [Architecture](docs/ARCHITECTURE.md) · [API key setup](docs/API_SETUP.md)
 
-## What works today
+## Contents
 
-- RepoGuide button in the GitHub repo header opens a side panel.
-- The panel shows a repository summary (description, language, stars, forks, open issues, license, topics and a README excerpt) from the GitHub API, plus a cached AI summary written by the backend.
-- The Ask tab answers real questions: the backend clones and indexes the repo on first ask, then replies with answers whose every claim links to the exact file and lines. Citations open the matching lines on GitHub.
-- Private repos work: paste a GitHub personal access token in the popup. It is stored only on the device (never synced), sent to the GitHub API for metadata and to the backend for the clone.
-- Toolbar popup shows backend health and lets you change the backend URL.
-- Backend can shallow-clone any public GitHub repo into its local store and list what it holds: `POST /repos`, `GET /repos`, `GET /repos/{owner}/{name}` (see /docs).
-- Backend indexes cloned repos: tree-sitter splits code into functions/classes with exact line ranges, chunks are embedded locally (MiniLM, no API key) into Chroma. `POST /repos/{owner}/{name}/index`, then `POST .../search` for semantic search over chunks.
-- Backend answers questions with numbered citations into the indexed chunks: `POST /repos/{owner}/{name}/ask`. Retrieval is hybrid (vector similarity fused with BM25 keyword ranking, with per-file diversity), and the top candidates are re-scored by a local cross-encoder reranker (FlashRank, ~22MB ONNX model, no API key), blended with the fused rank so neither signal alone decides; if the reranker is missing, retrieval simply runs hybrid. An honesty gate declines questions the repo cannot answer instead of guessing (`grounded: false`). It can also write a repo summary grounded in the README, manifest, top-level layout and sampled symbols: `POST /repos/{owner}/{name}/summary` (cached, `GET` reads the cache).
-- Retrieval quality is measured, not guessed: `python -m scripts.eval_retrieval` runs a fixed question set against an indexed repo and reports hit@5 for vector-only vs hybrid vs hybrid+rerank, plus the honesty-gate signals for off-topic questions. Current scores on flask: 8/10, 9/10, 10/10.
-- Performance: one shared MiniLM embedding model serves the indexer and the similar-repos ranker (lazy, loaded once); the Similar tab's per-topic GitHub searches run concurrently (~12x faster on that step); BM25 indexes, summaries, maps and similar results are all cached on disk.
-- Similar repos: the panel's Similar tab searches GitHub for projects that share the repo's topics and language (skipping topics that just name the repo itself), ranks them by how close their topic and project are to this repo - a blend of topic overlap and project-purpose similarity, with stars only as a tiebreak - and shows the match score and shared topics on each card. One grounded line per project says why it is worth a look (`POST /repos/{owner}/{name}/similar`, cached; `GET` reads the cache). Works from GitHub metadata alone - no indexing needed. Clicking a project opens it on GitHub.
-- A purpose map: the panel's Map tab writes one grounded line per top-level folder - what it is for in the project - from a single pass over the indexed code (`POST /repos/{owner}/{name}/map`, cached; `GET` reads the cache). Clicking a folder explains it in depth.
-- A "Plain language" toggle in the panel footer switches answers, explanations, the map and similar-reason lines to beginner-friendly wording (a `style` parameter on /ask, /explain, /map and /similar); it syncs across the user's browsers.
-- One-click explanations anywhere on GitHub: every file and folder row in the file tree gets an Explain button on hover, and file/folder pages get one next to the path. The backend explains from that path's own indexed chunks with citations: `POST /repos/{owner}/{name}/explain`. File explains walk through the important classes, functions and constants; folder explains go deeper - why the folder matters to the project, what each important file does for that role, and how the rest of the codebase uses it, citing the referencing files. Paths with no indexed code (binary, skipped) get a plain "nothing to explain" answer, no LLM call.
-- Impact view: after a file is explained, a "What breaks if this changes?" chip traces that file's blast radius - what it uses, what uses it, and how far a change ripples through the repo. The backend builds the repo's import graph from the indexed files (Python imports resolved to modules, relative JS/TS imports resolved to files, import-line hints for other compiled languages; docs and prose never count as dependencies), walks it breadth-first for the transitive blast radius, and asks the LLM for a grounded summary covering what the file does, what breaks if it is edited, and what happens to the project if it is removed: `POST /repos/{owner}/{name}/impact` (cached per file, `GET` reads the cache). A Technical / Plain English toggle on the card rewrites the summary in either register (both are cached per file and style), and every listed file links to it on GitHub.
-- Commit story: the panel's Story tab tells how the project evolved as a timeline of eras. The backend deepens the shallow clone for history on first call (full history by default, configurable), splits the commits into chapters at long silences and release-looking commits, and one grounded LLM pass names and narrates each era from its own commit subjects: `POST /repos/{owner}/{name}/story` (cached per style, `GET` reads the cache). Private repos work - the extension's token travels with the story request so the deepen can authenticate, and it is never stored server-side.
-- The LLM provider is configurable: Gemini (API key), Ollama (local, no key), or none (endpoints answer 503 until configured). See `.env.example`. With Ollama, RepoGuide runs fully offline - see "Run fully offline with Ollama" below.
-- Chat history and export: the Ask thread is saved per repo on the user's machine (capped, local browser storage only) and comes back after panel closes, reloads and restarts - restored answers keep their citations and feedback buttons. A toolbar above the thread exports the whole conversation as a Markdown file (questions as headings, answers verbatim, sources linked to the exact lines on GitHub) or clears the saved history. Every answer also has a copy button.
-- Answer feedback: every chat answer carries thumbs up/down buttons; a rating is sent once, the buttons collapse to a thank-you, and the backend appends it as a JSON line (question, truncated answer, rating, style) to a feedback log for quality review (`POST /repos/{owner}/{name}/feedback`).
-- Hardening: every request is logged as one line (method, path, status, milliseconds - never bodies, so tokens and questions cannot leak into logs) and responses carry nosniff + no-referrer headers. `{owner}/{name}` path segments are validated (GitHub characters, never `.` or `..`) so a crafted URL cannot walk out of the repo store. Mutating API calls are rate-limited per client (sliding window, `429` + `Retry-After`, plain-English detail the panel shows with its Retry button; reads are never limited, configurable or off). Two concurrent index runs for the same repo are refused with `409`. Transient LLM failures (5xx, 429, network wobble) get a short backoff and one retry before the error surfaces.
+- [Why RepoGuide](#why-repoguide)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Quickstart](#quickstart)
+- [Configuration](#configuration)
+- [Choosing a model](#choosing-a-model)
+- [Privacy and data flow](#privacy-and-data-flow)
+- [Using the panel](#using-the-panel)
+- [Project structure](#project-structure)
+- [Testing](#testing)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
 
-## Layout
+## Why RepoGuide
 
-- `extension/` Manifest V3 Chrome extension (content script, side panel, popup)
-- `backend/` FastAPI service (clones, stores, indexes and answers questions about repos)
-- `setup.py` first-run wizard: asks Gemini key or offline Ollama, writes `backend/.env`, checks it works
-- `docs/` architecture notes (`docs/ARCHITECTURE.md`), the API key setup guide (`docs/API_SETUP.md`), the explainer doc (`docs/EXPLAINER.md`) and the explainer video (`docs/explainer.mp4`)
+Understanding an unfamiliar repository is mostly a navigation problem: find the entry point, work out which folders matter, follow the imports, and guess what a change will break. That reading pass is slow, and the answer usually lives in five files at once.
 
-## Run it locally
+RepoGuide is built for people who have to read code they did not write: someone joining a project, a reviewer opening a pull request in an unfamiliar area, a student reading a library they want to learn from.
 
-Guided setup (recommended for the first time): run `python setup.py` from the repo root. It installs the backend packages, asks whether you want a free Gemini API key or fully-offline Ollama, writes `backend/.env` for you and checks that your choice actually works.
+RepoGuide does that pass for you and shows its evidence. Answers cite the files and line ranges they were built from, and when the retrieved code does not support an answer the backend declines instead of inventing one. Nothing is guessed about your repository that the repository itself does not say.
 
-Manual setup:
+## Features
 
-Backend:
+**Ask with proof.** Ask anything about the code. Retrieval is hybrid: vector similarity fused with BM25 keyword ranking, then re-scored by a local cross-encoder. The answer carries `[n]` citations that open the exact lines on GitHub. An honesty gate checks the evidence before the model is called, so off-topic questions get "not covered by this repository" instead of a plausible guess.
 
-    cd backend
-    python -m venv .venv && source .venv/bin/activate
-    pip install -r requirements.txt
-    uvicorn app.main:app --reload --port 8000
-    cp .env.example .env   # optional, all settings are REPOGUIDE_* environment variables
-    pytest
+**Explain any file or folder.** Every file and folder row in the file tree gets an Explain button on hover, and file pages get one next to the path. File explanations walk through the important classes, functions and constants. Folder explanations cover why the folder matters, what each important file does for that role, and how the rest of the codebase uses it, citing the files that import it.
 
-New to API keys? [docs/API_SETUP.md](docs/API_SETUP.md) walks you through getting a free Gemini key and plugging it in, step by step (the `python setup.py` wizard above automates the same thing).
+**Impact analysis.** After a file is explained, **What breaks if this changes?** builds the repository's import graph and walks the blast radius: what the file uses, what uses it, and how far a change ripples out. A Technical / Plain English toggle rewrites the summary in either register.
 
-Extension: open `chrome://extensions`, turn on Developer mode, choose **Load unpacked**, and select the `extension/` folder. Open any repo on github.com and click **RepoGuide** next to Star.
+**Purpose map.** One grounded line per top-level folder, saying what that folder is for in this project. Click a folder to get the in-depth explanation.
 
-The backend URL defaults to `http://localhost:8000` and can be changed from the extension popup.
+**Commit story.** The repository's history as a timeline of eras. The backend deepens the clone to full history on first use, splits the commits into chapters at long silences and release-looking commits, and narrates each era from its own commit subjects.
 
-## Run fully offline with Ollama
+**Similar projects.** Projects that share the repository's topics and language, ranked by how close the topic and the project purpose are, with stars used only as a tiebreak. Each card carries one grounded line on why it is worth a look.
 
-RepoGuide can run its AI entirely on your machine - no API key, no internet, nothing leaves your PC. [Ollama](https://ollama.com) is a free app that runs AI models locally; RepoGuide then sends its questions to that local model instead of Gemini.
+**Repository summary.** Description, language, stars, forks, open issues, license, topics and a README excerpt from the GitHub API, plus an AI summary written from the README, the manifest, the top-level layout and sampled symbols. Summaries are cached.
 
-1. Install Ollama from [ollama.com](https://ollama.com) (on macOS: `brew install ollama`).
-2. Start it: `ollama serve` (the desktop app starts it for you).
-3. Download the model once: `ollama pull qwen2.5:7b` (~5GB, then it lives on your disk).
-4. Point RepoGuide at it in `backend/.env`:
+**Plain language mode.** A footer toggle rewrites answers, explanations, map lines and similar-project reasons for beginners. The choice follows you across browsers.
 
-       REPOGUIDE_LLM_PROVIDER=ollama
-       REPOGUIDE_OLLAMA_MODEL=qwen2.5:7b
+**Saved conversations.** The Ask thread is kept per repository in local browser storage and restored across panel closes, reloads and restarts, citations and feedback buttons intact. A toolbar above the thread exports the conversation as Markdown (questions as headings, answers verbatim, sources linked to the exact lines) or clears it. Every answer also has a copy button.
 
-5. Restart the backend. To prove it is fully offline, turn your Wi-Fi off and ask a question about a repo you already indexed - it still answers.
+**Answer feedback.** Thumbs up and down under each answer, appended to a local JSONL log for quality review.
 
-What runs where: tree-sitter chunking, MiniLM embeddings, BM25 keyword search, the FlashRank reranker and the Ollama model all run on your machine, and every answer carries the provider and model that wrote it (`provider` / `model` on the API response). After a repo is indexed once, Ask, Explain, Map, Story and Impact work with the internet off. Two things still need internet by nature: cloning a repo the first time (it downloads the code), and the Similar tab (it searches GitHub for look-alike projects). If Ollama is unreachable the backend answers `503` with a plain-English message instead of failing halfway.
+## How it works
 
-Trade-off: a small local model is less sharp than Gemini - good for offline demos and privacy-sensitive repos. To go back, set `REPOGUIDE_LLM_PROVIDER=gemini` with your key (or leave the provider unset for `503`s).
+```
+GitHub page
+└── extension panel (content script, Manifest V3)
+    └── service worker
+        └── FastAPI backend on 127.0.0.1:8000
+            ├── clone     shallow git clone into a local store
+            ├── parse     tree-sitter: one chunk per function, class or method
+            ├── index     local MiniLM embeddings into Chroma, plus a BM25 index
+            ├── retrieve  vector + keyword candidates, reciprocal rank fusion, FlashRank rerank
+            ├── gate      evidence must clear both bars, otherwise decline
+            └── answer    configured LLM, answer with [n] citations
+```
 
-## Tests
+- **Cloning** is shallow by default. The commit story deepens it when history is first requested.
+- **Parsing** uses tree-sitter for Python, JavaScript/JSX, TypeScript/TSX, Go, Rust, Java, Ruby, C, C++, C# and PHP. Markdown, RST, TOML, YAML, INI and plain text are chunked by line windows. A file that fails to parse falls back to whole-file chunks rather than failing the index run.
+- **Embeddings** (MiniLM) and the **reranker** (FlashRank, a 22 MB ONNX cross-encoder) always run locally, whichever model provider you use.
+- **Retrieval** fuses vector and BM25 candidates by reciprocal rank, caps chunks per file so one large file cannot fill the results, then blends the reranker score with the fused rank. If the reranker is not installed, retrieval runs as plain hybrid.
+- **Caching**: summaries, maps, impact reports, stories, the BM25 index and similar-project results are written next to the Chroma data, so repeat views are instant.
+- **Routes stay thin.** Each feature is one service in `backend/app/services/`. Every limit, URL and tunable value lives in `backend/app/core/config.py` (environment variables) or `extension/src/shared/config.js`. The rules are written down in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-    cd backend && pytest
+## Requirements
 
-99 tests cover the API, indexing, retrieval, rate limiting, caching, offline mode, the setup wizard and the extension-facing contract.
+- Python 3.10 or newer, and `git` on your `PATH`
+- Chrome or Edge (Manifest V3)
+- One model provider: a Gemini API key, or [Ollama](https://ollama.com) running locally
+- A few hundred MB of disk for Python packages and local models, plus room for the repositories you index
+
+## Quickstart
+
+### 1. Get the code
+
+```bash
+git clone https://github.com/Alan12045/repoguide
+cd repoguide
+```
+
+### 2. Run the setup wizard
+
+```bash
+python setup.py
+```
+
+The wizard asks one question, Gemini key or fully offline Ollama, then installs the backend packages, writes `backend/.env` and checks that your choice actually works before it finishes. It uses the standard library only, so it runs before anything is installed.
+
+### 3. Start the backend
+
+```bash
+cd backend
+uvicorn app.main:app --port 8000
+```
+
+The API listens on `http://127.0.0.1:8000` and serves interactive docs at `/docs`.
+
+### 4. Load the extension
+
+Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select the `extension/` folder. The toolbar popup shows backend health and lets you change the backend URL.
+
+### 5. Use it
+
+Open any repository on github.com and click **RepoGuide** next to Star. The first question about a repository indexes it, which takes about a minute for a mid-sized project; later questions are fast.
+
+### Manual setup
+
+If you prefer to see every step, the wizard does this by hand:
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # then set the two model-provider lines
+uvicorn app.main:app --port 8000
+```
+
+Every setting is a `REPOGUIDE_*` environment variable; `backend/.env.example` documents all of them with their defaults. [docs/API_SETUP.md](docs/API_SETUP.md) walks through getting a free Gemini key click by click.
+
+## Configuration
+
+Settings are read from the environment or `backend/.env`. The ones most people change:
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `REPOGUIDE_LLM_PROVIDER` | `none` | `gemini`, `ollama`, or `none`. With `none`, the AI endpoints answer `503` until a provider is configured. |
+| `REPOGUIDE_GEMINI_API_KEY` | empty | Key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). |
+| `REPOGUIDE_GEMINI_MODEL` | `gemini-3.1-flash-lite` | Gemini model name. |
+| `REPOGUIDE_OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Where the local Ollama server listens. |
+| `REPOGUIDE_OLLAMA_MODEL` | `qwen2.5:7b` | Local model name (built-in fallback if unset: `llama3.1:8b`). |
+| `REPOGUIDE_GITHUB_TOKEN` | empty | Optional. Raises the GitHub API limit used by similar-project search. |
+| `REPOGUIDE_MAX_REPO_FILES` | `500` | Files indexed per repository. |
+| `REPOGUIDE_STORY_FETCH_DEPTH` | `0` | Commit-story history depth; `0` means full history. |
+| `REPOGUIDE_RATE_LIMIT_REQUESTS` | `30` | Mutating requests allowed per client per window (seconds set by `REPOGUIDE_RATE_LIMIT_WINDOW_S`). |
+| `REPOGUIDE_RERANK_ENABLED` | `true` | Use the local cross-encoder reranker. |
+
+Private repositories are handled from the extension: paste a GitHub personal access token in the popup and it travels with each request for that clone, without being stored server-side.
+
+## Choosing a model
+
+RepoGuide is bring-your-own-model. Nothing is bundled and there is no shared key.
+
+| | Gemini | Ollama |
+| --- | --- | --- |
+| API key | Required (free tier is enough) | None |
+| Works offline | No | Yes, after the first clone |
+| Code excerpts go to | Google's Generative Language API | Nowhere |
+| Answer quality | Higher | Lower, but usable on small models |
+| Setup | `REPOGUIDE_LLM_PROVIDER=gemini` and a key | `ollama pull qwen2.5:7b`, then `REPOGUIDE_LLM_PROVIDER=ollama` |
+
+To run fully offline with Ollama:
+
+1. Install Ollama from [ollama.com](https://ollama.com) (on macOS, `brew install ollama`).
+2. Start it with `ollama serve`, or let the desktop app start it for you.
+3. Download the model once: `ollama pull qwen2.5:7b` (about 5 GB).
+4. Set `REPOGUIDE_LLM_PROVIDER=ollama` and `REPOGUIDE_OLLAMA_MODEL=qwen2.5:7b` in `backend/.env`.
+5. Restart the backend. Turn off Wi-Fi and ask a question about a repository you have already indexed: it still answers.
+
+Two things still need a network connection by nature: cloning a repository the first time, and the Similar tab, which searches GitHub. If Ollama is unreachable the backend returns `503` with a plain message instead of failing halfway.
+
+## Privacy and data flow
+
+**Stays on your machine.** Cloned repositories, the Chroma vector index, the BM25 index, summaries, maps, impact reports, stories, similar-project results and the feedback log all live under `backend/data/`, which is gitignored.
+
+**Local processing.** Embeddings (MiniLM) and reranking (FlashRank) run in the backend on your CPU, in both provider modes. Your code is never embedded by a third party.
+
+**With Gemini configured**, the question and the retrieved code excerpts go to Google's Generative Language API: the file paths, the line ranges and the code text of the chunks used to answer, plus the prompt. Nothing else about the repository is sent. If you would rather send nothing, use Ollama.
+
+**With Ollama configured**, nothing leaves the machine once a repository is cloned.
+
+**The extension** reads repository metadata directly from `api.github.com` in your browser.
+
+**Your GitHub token** is stored in `chrome.storage.local` only (never synced), is write-only in the popup, and is sent to the backend per request for clones and history fetches. It is never stored server-side, and it is stripped from logs and error text.
+
+**Logs** record one line per request: method, path, status and duration. Bodies are never logged, so questions and code cannot leak into them.
+
+## Using the panel
+
+- **Header**: the repository summary from GitHub, with an AI summary you can generate on demand.
+- **Ask**: questions with cited answers, the saved conversation, Markdown export and copy.
+- **Map**: what each top-level folder is for, with in-depth explains on click.
+- **Similar**: related projects with a reason for each.
+- **Story**: the commit history as chapters and eras.
+- **Explain buttons** on file and folder rows, and **What breaks if this changes?** under any explained file.
+- **Footer**: the Plain language toggle.
+
+## Project structure
+
+```
+extension/            Chrome extension (Manifest V3, no build step)
+  manifest.json
+  src/shared/         config, UI strings, HTTP, settings, backend and GitHub clients, markdown
+  src/background/     service worker: health checks, GitHub calls, message routing
+  src/content/        launcher, panel, summary, chat, explain, impact, map, similar, story
+  src/popup/          toolbar popup: backend URL and GitHub token
+backend/              FastAPI service
+  app/core/config.py  every setting, environment-driven
+  app/api/            router, thin routes, dependencies, rate limit, request logging
+  app/schemas/        request and response models
+  app/services/       cloning, parsing, indexing, retrieval, LLM, and one service per feature
+  scripts/            setup wizard, retrieval evaluation
+  tests/              99 tests, no network
+setup.py              launcher for the first-run wizard
+docs/                 architecture, feature tour, API key setup, demo video
+```
+
+## Testing
+
+```bash
+cd backend && pytest
+```
+
+99 tests cover the API surface, indexing, retrieval, rate limiting, caching, offline mode, the setup wizard and the contract the extension depends on. They run without a network: cloning is tested against local `file://` remotes, model calls are faked, and the Ollama path uses a stub.
+
+Retrieval quality is measured rather than assumed:
+
+```bash
+cd backend && python -m scripts.eval_retrieval
+```
+
+On a fixed ten-question set against the Flask repository, hit@5 is 8/10 for vector-only search, 9/10 for hybrid, and 10/10 for hybrid plus reranking. That is a sanity check on one repository, not a benchmark, and it is re-run after every retrieval change.
+
+## Limitations
+
+- **Local and single-user by design.** The backend has no authentication and binds to `127.0.0.1`. CORS only accepts `github.com` and extension origins. Do not expose it to the internet as it stands.
+- **Indexing is capped** at 500 files and 200 KB per file by default. Both are configurable, but very large monorepos will be partially indexed.
+- **Language coverage** is the eleven languages listed above. Other source files are skipped; text files are searched by line windows rather than symbols.
+- **Quality numbers come from one repository** with ten questions. They show the pipeline works; they do not predict accuracy on your code.
+- **Small local models are noticeably weaker** than Gemini, especially on long explanations and the commit story.
+- **The first commit-story request deepens the clone** to full history, which can take a while on repositories with large histories.
+- **Similar-project search** uses the unauthenticated GitHub API by default, which allows 10 searches per minute. Set `REPOGUIDE_GITHUB_TOKEN` to raise it.
+- **Chrome and Edge only.** Firefox needs a manifest port.
+- **GitHub only.** There is no GitLab or Bitbucket support.
+- **Not published yet.** The extension is loaded unpacked from this repository; there is no Chrome Web Store listing.
+
+## Roadmap
+
+The next step is a hosted, multi-user version: GitHub OAuth sign-in, a shared backend with per-user quotas, and a published extension, so RepoGuide works without a local Python install. The current design was built with that move in mind: secrets travel per request rather than being stored, state is namespaced per repository, and the rate limiter can key on a user instead of a client address.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+- Run `cd backend && pytest` before opening a pull request.
+- Keep limits, URLs, flags and UI text out of the logic: they belong in `backend/app/core/config.py`, `extension/src/shared/config.js` and `extension/src/shared/strings.js`.
+- Routes stay thin; logic lives in `backend/app/services/`, one service per concern.
+- Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules the codebase follows.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Alan B.
