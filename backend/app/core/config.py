@@ -106,7 +106,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.1-flash-lite"
     gemini_api_base: str = "https://generativelanguage.googleapis.com/v1beta"
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "llama3.1:8b"
+    ollama_model: str = "qwen2.5:7b"
     llm_timeout_s: int = 90
     llm_max_answer_tokens: int = 1024
     llm_max_summary_tokens: int = 2048

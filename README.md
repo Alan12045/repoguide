@@ -149,7 +149,7 @@ Settings are read from the environment or `backend/.env`. The ones most people c
 | `REPOGUIDE_GEMINI_API_KEY` | empty | Key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). |
 | `REPOGUIDE_GEMINI_MODEL` | `gemini-3.1-flash-lite` | Gemini model name. |
 | `REPOGUIDE_OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Where the local Ollama server listens. |
-| `REPOGUIDE_OLLAMA_MODEL` | `qwen2.5:7b` | Local model name (built-in fallback if unset: `llama3.1:8b`). |
+| `REPOGUIDE_OLLAMA_MODEL` | `qwen2.5:7b` | Local Ollama model name. |
 | `REPOGUIDE_GITHUB_TOKEN` | empty | Optional. Raises the GitHub API limit used by similar-project search. |
 | `REPOGUIDE_MAX_REPO_FILES` | `500` | Files indexed per repository. |
 | `REPOGUIDE_STORY_FETCH_DEPTH` | `0` | Commit-story history depth; `0` means full history. |
